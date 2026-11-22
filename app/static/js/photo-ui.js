@@ -275,8 +275,9 @@ export const PhotoUI = (() => {
   // Draw `item` on `canvas` at W x H pixels, only when something that affects its pixels changed.
   // `extraKey` separates callers (page name, sheet density). Returns true when it painted.
   function paintCached(canvas, item, mm, W, H, render, extraKey = '') {
-    const key = [extraKey, item.img.src, mm.w, mm.h, W, H, item.rot, item.tilt, item.zoom, item.cx, item.cy,
-      item.mode, item.bg, item.blur, item.strength, item.wrap, item.marks, JSON.stringify(item.overlays || []), assetVersion].join('|');
+    // PhotoRender.renderKey owns the photo fields; previews also depend on drawn overlays and loaded assets.
+    const key = PhotoRender.renderKey(item, [extraKey, mm.w, mm.h, W, H])
+      + '|' + JSON.stringify(item.overlays || []) + '|' + assetVersion;
     if (canvas._renderKey === key) return false;
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;

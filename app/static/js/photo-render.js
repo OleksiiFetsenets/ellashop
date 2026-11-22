@@ -29,6 +29,12 @@ export const PhotoRender = (() => {
   const srcDims = (...a) => PhotoEditor.srcDims(...a), outMM = (...a) => PhotoEditor.outMM(...a),
     placement = (...a) => PhotoEditor.placement(...a);
 
+  // One list of what changes the photo's pixels, so a new editable field cannot be added to one cache
+  // and forgotten in another. Callers add their own parts (size, page name) through `extra`; overlays
+  // and loaded assets are appended by the preview cache that draws them.
+  const renderKey = (item, extra = []) => [...extra, item.img.src, item.rot, item.tilt, item.zoom, item.cx,
+    item.cy, item.mode, item.bg, item.blur, item.strength, item.wrap, item.marks].join('|');
+
   // ------------------------------------------------------------ photo
 
   // Draw the (rotated) source so it covers [0,sw]×[0,sh].
@@ -46,10 +52,11 @@ export const PhotoRender = (() => {
   // ------------------------------------------------------------ blurred background
 
   // Low-resolution, cached enlargement of `source`, blurred (gaussian or layered motion) so it can
-  // fill a border or canvas wrap without stretching sharp detail. Cached on item.wrapCache by `key`.
-  // The cache holds one entry per item, so the key must cover everything that changes the result.
-  function blurredBackdrop(item, source, W, H, key) {
-    if (item.wrapCache?.key === key) return item.wrapCache.canvas;
+  // fill a border or canvas wrap without stretching sharp detail. Cached on `slot` by `key`.
+  // Each cache holds one entry, so the key must cover everything that changes the result; the two
+  // callers (print blurred border, canvas wrap) use separate slots because they can both run on one item.
+  function blurredBackdrop(item, source, W, H, key, slot = 'wrapCache') {
+    if (item[slot]?.key === key) return item[slot].canvas;
     const scale = 600 / Math.max(W, H), w = Math.max(1, Math.round(W * scale));
     const h = Math.max(1, Math.round(H * scale));
     const blur = document.createElement('canvas'); blur.width = w; blur.height = h;
@@ -73,13 +80,13 @@ export const PhotoRender = (() => {
       }
       ctx.globalAlpha = 1;
     }
-    item.wrapCache = { key, canvas: blur };
+    item[slot] = { key, canvas: blur };
     return blur;
   }
 
   // Blurred copy of the whole photo for the 'blur' fill mode (the "Fit, blurred border" option).
   function printBackground(item, W, H) {
-    const key = [W, H, item.img.src, item.rot, item.blur, item.strength].join('|');
+    const key = renderKey(item, [W, H, 'print-bg']);
     if (item.wrapCache?.key === key) return item.wrapCache.canvas;
     const d = srcDims(item), scale = 600 / Math.max(d.w, d.h);
     const source = document.createElement('canvas');
@@ -392,7 +399,7 @@ export const PhotoRender = (() => {
   }
 
   return {
-    blurredBackdrop, overlayBox, drawOverlays, renderItem,
+    renderKey, blurredBackdrop, overlayBox, drawOverlays, renderItem,
     densityFilter, jpegBlob, exportItem, renderSheet, exportSheet, exportAll,
   };
 })();

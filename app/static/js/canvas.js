@@ -49,16 +49,16 @@ function canvasFront(item, W, H) {
   return { x: (W - w) / 2, y: (H - h) / 2, w, h };
 }
 
-// Cache key for the wrap background: everything that changes the blurred image.
+// Cache key for the wrap background: the photo fields plus the canvas size and front crop.
 function canvasKey(item, W, H) {
-  return [W, H, item.img.src, item.fmt.id, item.orient, item.wrap, item.blur, item.strength,
-    item.rot, item.tilt, item.zoom, item.cx, item.cy].join('|');
+  return PhotoRender.renderKey(item, [W, H, 'canvas-wrap', item.fmt.id, item.orient]);
 }
 
-// The wrap: a blurred enlargement of the sharp front crop.
+// The wrap: a blurred enlargement of the sharp front crop, in its own cache slot so the print
+// blurred-border cache (wrapCache) and this one cannot evict each other.
 function canvasBackground(item, W, H) {
   const key = canvasKey(item, W, H);
-  if (item.wrapCache?.key === key) return item.wrapCache.canvas;
+  if (item.backdropCache?.key === key) return item.backdropCache.canvas;
   // The wrap is blurred anyway, so it is built at about 600 px on the long side and scaled up.
   const scale = 600 / Math.max(W, H), w = Math.max(1, Math.round(W * scale));
   const h = Math.max(1, Math.round(H * scale));
@@ -66,7 +66,7 @@ function canvasBackground(item, W, H) {
   const source = document.createElement('canvas');
   source.width = Math.max(1, Math.round(front.w)); source.height = Math.max(1, Math.round(front.h));
   PhotoRender.renderItem(source.getContext('2d'), item, source.width, source.height, false);
-  return PhotoRender.blurredBackdrop(item, source, W, H, key);
+  return PhotoRender.blurredBackdrop(item, source, W, H, key, 'backdropCache');
 }
 
 // Print the blurred wrap, sharp front, and front-only overlays in that order.
