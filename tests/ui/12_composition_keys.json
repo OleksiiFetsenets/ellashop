@@ -88,6 +88,10 @@
   "expr": "(()=>{const k=[...document.querySelectorAll('.photo-card canvas')].map(c=>c._renderKey||''); if(k.some(x=>x.includes('|thirds|'))) throw Error('1 does nothing while browsing'); return 'browsing ignores 1 ok'})()"
  },
  {
+  "op": "eval",
+  "expr": "(()=>{document.activeElement?.blur(); return 'blurred'})()"
+ },
+ {
   "op": "press",
   "key": "Enter"
  },
