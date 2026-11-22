@@ -32,6 +32,7 @@ import { FORMATS, mm2px } from './config.js';
 import { flushOrder, listOrders, queueSave, restoreWorkspace, showOrderError, showWorkspaceError, switchOrder } from './orders.js';
 import { lastOrder, orderPicker, orderRequest, rememberOrder } from './app-state.js';
 import { Workspaces } from './workspaces.js';
+import { applyIcons } from './icons.js';
 import { redo, undo } from './history.js';
 import { prints } from './prints.js';
 import { canvasPrints } from './canvas.js';
@@ -44,6 +45,9 @@ window.ellashop = {
   cellRects, collageCells, collageDpi, collageFilledLeaves, collageFirstEmpty, collageLeaf, collagePlace, collageSelect,
   collageSetCellFormats, collageSharedSegments, collageSheet, collageSheetMM, collageTreeDividers, refreshCollage,
 };
+
+// Static markup keeps data-icon names; the SVG comes from the one icon module.
+applyIcons();
 
 // Show the update button only when the server reports a newer release.
 async function checkUpdate() {

@@ -27,6 +27,7 @@ import { drawComposition, setSeg } from './ui.js';
 import { PhotoRender } from './photo-render.js';
 import { assetVersion } from './assets.js';
 import { gridTarget } from './grid-nav.js';
+import { icon } from './icons.js';
 
 export const PhotoUI = (() => {
   // Parse an HTML string into a DocumentFragment.
@@ -115,8 +116,8 @@ export const PhotoUI = (() => {
     return html(`
       ${heading ? `<h3 data-i18n="page_adjust"></h3>
       ` : ''}<div class="row">
-        ${rotate ? `<button id="${p}-rot-l" data-i18n-title="page_rotate_left">⟲</button>
-        <button id="${p}-rot-r" data-i18n-title="page_rotate_right">⟳</button>` : ''}
+        ${rotate ? `<button id="${p}-rot-l" data-i18n-title="page_rotate_left">${icon('rotate_left')}</button>
+        <button id="${p}-rot-r" data-i18n-title="page_rotate_right">${icon('rotate_right')}</button>` : ''}
         <button id="${p}-reset" class="adjust-reset" data-i18n-title="page_reset_crop" data-i18n="page_reset"></button>
       </div>
       <label class="row slider-row"><span class="slider-label" data-i18n="page_zoom"></span>
@@ -136,7 +137,7 @@ export const PhotoUI = (() => {
         <option value="" data-i18n="page_none"></option><option value="thirds" data-i18n="page_rule_of_thirds"></option><option value="golden" data-i18n="page_golden_ratio"></option>
         <option value="spiral" data-i18n="page_fibonacci_spiral"></option><option value="diagonals" data-i18n="page_diagonals"></option>
         <option value="triangles" data-i18n="page_golden_triangles"></option><option value="perspective" data-i18n="page_perspective"></option>
-      </select><button type="button" id="${p}-composition-turn" data-i18n-title="page_turn_flip_the_guide_key_o">↻</button></label>` : ''}`);
+      </select><button type="button" id="${p}-composition-turn" data-i18n-title="page_turn_flip_the_guide_key_o">${icon('turn')}</button></label>` : ''}`);
   }
 
   // Save one / Save all buttons and the status line. Label ids differ per page; announce: true adds
@@ -243,7 +244,7 @@ export const PhotoUI = (() => {
     state.items.forEach(it => {
       const li = document.createElement('li');
       li.className = it === state.sel ? 'sel' : '';
-      li.innerHTML = `<img src="${it.img.src}"><div class="meta"><div class="name"></div><div class="fmt"></div></div><button class="del" title="${t('prints_remove')}">✕</button>`;
+      li.innerHTML = `<img src="${it.img.src}"><div class="meta"><div class="name"></div><div class="fmt"></div></div><button class="del" title="${t('prints_remove')}">${icon('close')}</button>`;
       li.querySelector('.name').textContent = it.name;
       li.querySelector('.fmt').textContent = label(it);
       li.addEventListener('click', e => {
@@ -336,7 +337,7 @@ export const PhotoUI = (() => {
       }
       pick.addEventListener('click', () => onPick(x, i));
       const close = document.createElement('button');
-      close.className = cls.close; close.type = 'button'; close.title = closeTitle; close.textContent = '✕';
+      close.className = cls.close; close.type = 'button'; close.title = closeTitle; close.innerHTML = icon('close');
       close.addEventListener('click', e => { e.stopPropagation(); onClose(x, i); });
       tab.append(pick, close); container.append(tab);
     });
@@ -400,7 +401,7 @@ export const PhotoUI = (() => {
     function makeCard(it) {
       const card = document.createElement('div');
       card.className = 'photo-card';
-      card.innerHTML = `<button class="eye" title="${t('prints_open_single_view')}">👁</button><canvas></canvas><div class="name"></div><div class="fmt"></div>`;
+      card.innerHTML = `<button class="eye" title="${t('prints_open_single_view')}">${icon('eye')}</button><canvas></canvas><div class="name"></div><div class="fmt"></div>`;
       // Click selects; clicking the selected card toggles editing. A drag must not count as a click.
       let dragged = false;
       card.addEventListener('click', () => {
@@ -487,11 +488,20 @@ export const PhotoUI = (() => {
 
     // Overlay keys run first (capture) and stop the photo keys below.
     document.addEventListener('keydown', e => {
-      if (e.metaKey || e.ctrlKey || anyField(e)) return;
       const page = current(), item = page?.item();
       const editor = page?.stage.overlayEditor, o = editor?.selected();
+      // The overlay's text box keeps its own keys, apart from digits (font) and Escape (back to the photo).
+      const inTextBox = e.target.dataset?.field === 'text';
+      if (e.metaKey || e.ctrlKey || (anyField(e) && !inTextBox)) return;
       // In grid view there is no single stage to edit overlays on.
       if (!o || page.grid?.cardCanvas(item)) return;
+      if (inTextBox) {
+        if (/^[1-9]$/.test(e.key) && !e.repeat && !e.altKey && !e.shiftKey && o.type === 'text') {
+          const font = editor.fontChoices?.()[+e.key - 1];
+          if (font && editor.setFont(font)) { e.preventDefault(); e.stopImmediatePropagation(); editor.changed(); }
+        } else if (e.key === 'Escape') { e.target.blur(); e.preventDefault(); e.stopImmediatePropagation(); }
+        return;
+      }
       const dir = ARROWS[e.key];
       if (dir) {
         // Overlay arrows move 1 mm (Alt: 0.2 mm); o.x/o.y are fractions, so divide by the output size.

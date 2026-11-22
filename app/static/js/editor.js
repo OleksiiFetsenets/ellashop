@@ -6,6 +6,7 @@ import { t } from './i18n.js';
 import { NO_BOLD, OVERLAY_FONTS, STICKERS, ensureFont, localFontsReady, stickerImage } from './assets.js';
 import { PhotoEditor } from './photo-editor.js';
 import { PhotoRender } from './photo-render.js';
+import { icon } from './icons.js';
 let nextOverlayId = 1;
 // Create overlay controls and drag handles for the selected print frame.
 // Keep overlays anchored to the frame while the underlying photo crop moves.
@@ -24,7 +25,7 @@ export function textAndStickers(root, state, refresh, preview) {
       <label class="overlay-text">${t('editor_letter_spacing')}<span class="overlay-value"><input type="range" data-field="letterSpacing" min="-10" max="50" step="0.1"><input type="number" data-number="letterSpacing" min="-10" max="50" step="0.1"></span></label>
       <label>${t('editor_rotation')}<span class="overlay-value"><input type="range" data-field="rot" min="-180" max="180" step="1"><input type="number" data-number="rot" min="-180" max="180" step="1"></span></label>
       <label class="check"><input type="checkbox" data-magnet> ${t('editor_magnet')}</label>
-      <div class="overlay-align" aria-label="${t('editor_align_margin')}">${[['↖','top-left'],['↑','top-centre'],['↗','top-right'],['←','middle-left'],['•','centre'],['→','middle-right'],['↙','bottom-left'],['↓','bottom-centre'],['↘','bottom-right']].map(([icon, name]) => `<button type="button" data-align="${name}" title="${t('editor_align_' + name.replace('-', '_'))}" aria-label="${t('editor_align_' + name.replace('-', '_'))}">${icon}</button>`).join('')}</div>
+      <div class="overlay-align" aria-label="${t('editor_align_margin')}">${[['align_tl','top-left'],['align_tc','top-centre'],['align_tr','top-right'],['align_ml','middle-left'],['align_centre','centre'],['align_mr','middle-right'],['align_bl','bottom-left'],['align_bc','bottom-centre'],['align_br','bottom-right']].map(([name, align]) => `<button type="button" data-align="${align}" title="${t('editor_align_' + align.replace('-', '_'))}" aria-label="${t('editor_align_' + align.replace('-', '_'))}">${icon(name)}</button>`).join('')}</div>
       <div class="row"><button data-axis="x">${t('editor_centre_horizontally')}</button><button data-axis="y">${t('editor_centre_vertically')}</button></div>
       <div class="row"><button data-action="duplicate">${t('editor_duplicate')}</button><button data-action="delete">${t('editor_delete')}</button><button data-action="front">${t('editor_to_front')}</button></div>
     </div>`;
@@ -244,7 +245,12 @@ export function textAndStickers(root, state, refresh, preview) {
   function doubleClick(e, pv) { const h = state.item && hit(e, state.item, pv); if (h?.o.type === 'text') { select(h.o.id); root.querySelector('textarea').focus(); } }
   function clearGuides() { guides = null; preview.redraw(); }
   // Keyboard helpers (PhotoUI.keys): add a text overlay, list the picker's fonts, set the selected text's font.
-  const addText = () => add('text');
+  // A new text starts in its box with the placeholder selected, so typing replaces it.
+  function addText() {
+    add('text');
+    const box = root.querySelector('[data-field=text]');
+    if (box) { box.focus(); box.select(); }
+  }
   const fontChoices = () => [...fontPicker.options].map(option => option.value);
   function setFont(font) {
     const o = selected(); if (!o || o.type !== 'text') return false;

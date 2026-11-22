@@ -7,6 +7,7 @@ import { PhotoUI } from './photo-ui.js';
 import { PhotoSheet } from './photo-sheet.js';
 import { queueSave } from './orders.js';
 import { t } from './i18n.js';
+import { icon } from './icons.js';
 import { PhotoRender } from './photo-render.js';
 import { syncCollageControls } from './collage-layout.js';
 import {
@@ -38,7 +39,7 @@ export function renderCollagePool() {
     const used = usage.get(photo.file) || 0, li = document.createElement('li');
     li.className = `${photo === collagePhotoForItem(collage.sel?.item) ? 'sel' : ''}${used ? ' used' : ''}`.trim();
     li.draggable = true;
-    li.innerHTML = '<img><div class="meta"><div class="name"></div><div class="fmt"></div></div><button class="del">✕</button>';
+    li.innerHTML = `<img><div class="meta"><div class="name"></div><div class="fmt"></div></div><button class="del">${icon('close')}</button>`;
     li.querySelector('.del').title = t('collage_remove');
     li.querySelector('img').src = photo.img.src;
     li.querySelector('.name').textContent = photo.name;
@@ -109,9 +110,9 @@ function collagePopulateCell(cell, leaf, sheet) {
   }
   if (cell._item !== item) {
     cell.replaceChildren();
-    const eye = document.createElement('button'); eye.className = 'eye'; eye.title = t('collage_open_single_view'); eye.textContent = '👁';
+    const eye = document.createElement('button'); eye.className = 'eye'; eye.title = t('collage_open_single_view'); eye.innerHTML = icon('eye');
     eye.addEventListener('click', e => { e.stopPropagation(); collageSelect(leaf); collage.view = 'single'; collageChanged(); });
-    const handle = document.createElement('button'); handle.className = 'collage-handle'; handle.title = t('collage_drag_swap'); handle.textContent = '⠿'; handle.draggable = true;
+    const handle = document.createElement('button'); handle.className = 'collage-handle'; handle.title = t('collage_drag_swap'); handle.innerHTML = icon('drag'); handle.draggable = true;
     handle.addEventListener('dragstart', e => {
       e.stopPropagation(); e.dataTransfer.setData('text/x-ellashop-leaf', String(PhotoSheet.treeLeaves(sheet.root).indexOf(leaf)));
       e.dataTransfer.effectAllowed = 'move';
