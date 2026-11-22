@@ -93,7 +93,11 @@ const KEYS = { Escape: 27, Enter: 13, Tab: 9, Backspace: 8, Delete: 46, ArrowLef
 
 // ---- steps
 const run = {
-  async goto({ url }) { const loaded = once('Page.loadEventFired', 30000); await send('Page.navigate', { url }); await loaded; return url; },
+  // A new document starts clean: an error from the previous page must be asserted there, not carried over.
+  async goto({ url }) {
+    if (errors.length) throw new Error(`page errors before navigation: ${errors.join(' | ')}`);
+    const loaded = once('Page.loadEventFired', 30000); await send('Page.navigate', { url }); await loaded; return url;
+  },
   async click({ sel }) { await click(sel); return sel; },
   // Real mouse drag from the element's centre by (dx, dy) CSS px; alt holds Alt during the move and release.
   async drag({ sel, dx = 0, dy = 0, alt = false }) {

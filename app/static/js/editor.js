@@ -33,7 +33,7 @@ export function textAndStickers(root, state, refresh, preview) {
   for (const file of STICKERS) {
     const button = document.createElement('button'); button.type = 'button'; button.dataset.sticker = file; button.title = t('editor_sticker_' + file.replace(/\.svg$/, '').replace(/-/g, '_'));
     button.setAttribute('aria-label', button.title);
-    stickerImage(file);
+    // The palette loads a sticker when it is shown (background images of a hidden element are not fetched).
     button.style.backgroundImage = `url("stickers/${file}")`; palette.append(button);
   }
   const fontPicker = root.querySelector('[data-field=font]');

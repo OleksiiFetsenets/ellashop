@@ -1103,10 +1103,16 @@ def auto_clean_loop():
 
 
 # ThreadingHTTPServer: each request gets its own thread, so a slow cutout does not block the UI.
+class Server(http.server.ThreadingHTTPServer):
+    # The stdlib default accept queue is 5, but a browser opens 6 sockets per origin and a page load
+    # bursts dozens of asset requests; the overflow is reset (Chrome logs ERR_CONNECTION_RESET).
+    request_queue_size = 128
+
+
 def make_server(port):
     """Create a loopback-only server; port 0 asks the OS for a free port."""
     http.server.ThreadingHTTPServer.allow_reuse_address = True
-    return http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return Server(("127.0.0.1", port), Handler)
 
 
 # Ask an already running instance to show its desktop window.
