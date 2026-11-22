@@ -23,6 +23,8 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 import update
+import media
+import server_i18n
 
 # Hide OpenCV's harmless startup notices (e.g. "setPreferableTarget ... not supported") in the terminal.
 os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
@@ -54,156 +56,6 @@ FACE_LOCK = threading.Lock()
 FACE_DETECTOR = None
 
 
-def _yunet(image, longest, pad):
-    """Run YuNet on `image` padded by `pad`·size on each side and scaled to `longest` px.
-    Returns raw rows mapped back to the unpadded image's pixel coordinates."""
-    import cv2
-    import numpy as np
-    height, width = image.shape[:2]
-    px, py = round(width * pad), round(height * pad)
-    if pad:
-        image = cv2.copyMakeBorder(image, py, py, px, px, cv2.BORDER_CONSTANT, value=(255, 255, 255))
-    ph, pw = image.shape[:2]
-    scale = min(1.0, longest / max(pw, ph))
-    small = cv2.resize(image, (max(1, round(pw * scale)), max(1, round(ph * scale)))) if scale < 1 else image
-    sh, sw = small.shape[:2]
-    global FACE_DETECTOR
-    with FACE_LOCK:
-        if FACE_DETECTOR is None:
-            # Arguments: score threshold 0.6, NMS (overlap) threshold 0.3, keep at most 50 candidates.
-            FACE_DETECTOR = cv2.FaceDetectorYN.create(str(FACE_MODEL), "", (sw, sh), 0.6, 0.3, 50)
-        FACE_DETECTOR.setInputSize((sw, sh))
-        _, found = FACE_DETECTOR.detect(small)
-    # Each row has 15 values: x, y, w, h, five landmark (x, y) pairs, then the score.
-    if found is None:
-        return np.zeros((0, 15))
-    rows = found.copy()
-    rows[:, 0:14:2] = rows[:, 0:14:2] * pw / sw - px   # x, w (w offset fixed below), landmark xs
-    rows[:, 1:14:2] = rows[:, 1:14:2] * ph / sh - py   # y, h, landmark ys
-    rows[:, 2] += px; rows[:, 3] += py                  # w/h are sizes, not positions
-    return rows
-
-
-# Decode the image, retry weak close-up detections with padding, and return face landmarks.
-# The browser uses these coordinates to place print crops and passport heads.
-def detect_faces(image_bytes):
-    import cv2
-    import numpy as np
-    image = cv2.imdecode(np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
-    if image is None:
-        raise ValueError(tr('server_decode_image'))
-    height, width = image.shape[:2]
-    # First pass: scaled to at most 1280 px, no padding.
-    found = _yunet(image, 1280, 0)
-    # YuNet misses faces that fill most of the frame (close-up passport selfies):
-    # retry on a padded copy so the face looks smaller, and keep the more confident result.
-    # Column 14 is the confidence score; below 0.8 counts as weak. The retry pads 50% on each side.
-    if not len(found) or found[:, 14].max() < 0.8:
-        padded = _yunet(image, 800, 0.5)
-        if len(padded) and (not len(found) or padded[:, 14].max() > found[:, 14].max()):
-            found = padded
-    faces = []
-    for face in found:
-        x, y, w, h = (float(v) for v in face[:4])
-        faces.append({"x": x, "y": y, "w": w, "h": h, "score": float(face[14]),
-                      # YuNet landmarks 4..7: the person's right eye, then left eye
-                      "eyes": [[float(face[4]), float(face[5])], [float(face[6]), float(face[7])]]})
-    return {"width": width, "height": height, "faces": faces}
-
-
-# Background-removal model: best edges and hair, ~16 s/photo on an M1.
-BG_MODEL = "birefnet-portrait"
-
-
-# Keep the removal model loaded in a child process and return each cutout over a pipe.
-# Messages over the pipe: bytes in; ("ok", png_bytes) or ("error", text) out.
-def _bg_worker(conn, model):
-    """Helper process: load the background-removal model once, then cut out every image sent over the pipe."""
-    import onnxruntime
-    import rembg
-    # No memory arena: the helper then holds ~2.4 GB between photos instead of
-    # 5–7 GB, and runs slightly faster (measured on an M1, 3000×3000 photos).
-    options = onnxruntime.SessionOptions()
-    options.enable_cpu_mem_arena = False
-    options.enable_mem_pattern = False
-    session = rembg.new_session(model, sess_opts=options)
-    while True:
-        try:
-            data = conn.recv_bytes()
-        except EOFError:
-            return
-        try:
-            conn.send(("ok", rembg.remove(data, session=session)))
-        except Exception as e:  # bad image etc.: report it, keep the model loaded
-            conn.send(("error", str(e)))
-
-
-class BackgroundRemover:
-    """Runs rembg in a separate process that is stopped after BG_IDLE_SECONDS without work.
-    The model needs 2–5 GB of RAM while loaded; stopping the process gives all of it back,
-    so the server sits at ~20 MB between customers. Requests are handled one at a time."""
-
-    def __init__(self):
-        self.lock = threading.Lock()
-        self.proc = self.conn = self.timer = None
-        self.generation = 0
-        self.model = None
-
-    # Serialize requests so one helper session serves all cutouts.
-    # Reset the idle deadline after each job; a dead helper is recreated on the next request.
-    def remove(self, data):
-        with self.lock:
-            # generation counts requests; the idle timer only stops the helper if no newer request arrived.
-            self.generation += 1
-            if self.timer:
-                self.timer.cancel()
-            try:
-                model = BG_MODEL
-                if self.proc is None or not self.proc.is_alive():
-                    self.model = model
-                    ctx = multiprocessing.get_context("spawn")
-                    self.conn, child = ctx.Pipe()
-                    self.proc = ctx.Process(target=_bg_worker, args=(child, model), daemon=True)
-                    self.proc.start()
-                    child.close()
-                self.conn.send_bytes(data)
-                status, result = self.conn.recv()
-            except (EOFError, OSError):  # helper died (e.g. out of memory): start fresh next time
-                self._stop()
-                raise RuntimeError(tr('server_background_stopped'))
-            generation = self.generation
-            self.timer = threading.Timer(BG_IDLE_SECONDS, self._stop_if_idle, args=(generation,))
-            self.timer.daemon = True
-            self.timer.start()
-        if status != "ok":
-            raise RuntimeError(result)
-        return result
-
-    # Stop only if no newer request has superseded this timer.
-    def _stop_if_idle(self, generation):
-        with self.lock:
-            if generation == self.generation:  # no request arrived since this timer was set
-                self._stop()
-
-    def stop(self):
-        """Release the helper process when the application closes."""
-        with self.lock:
-            if self.timer:
-                self.timer.cancel()
-                self.timer = None
-            self._stop()
-
-    def _stop(self):
-        if self.conn:
-            self.conn.close()
-        if self.proc:
-            self.proc.join(5)
-            if self.proc.is_alive():
-                self.proc.kill()
-        self.proc = self.conn = None
-
-
-BACKGROUND_REMOVER = BackgroundRemover()
 
 # Cached result of the update check, refreshed in the background at most once an hour (see update_status).
 UPDATE_CACHE = {"value": {"enabled": False}, "checked": 0}
@@ -297,61 +149,15 @@ def read_settings():
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-LANG_DIR = STATIC / "lang"
-# Language folder names such as "en" or "pt-BR".
-LANG_CODE = re.compile(r"[a-z]{2}(-[A-Za-z]{2,4})?")
-
-
-def ui_language():
-    """The UI language from settings.json ("language"), English when unset or not installed."""
-    try:
-        lang = str(read_settings().get("language") or "en")
-    except (ValueError, json.JSONDecodeError):
-        return "en"
-    return lang if LANG_CODE.fullmatch(lang) and (LANG_DIR / lang).is_dir() else "en"
-
-
-def ui_languages():
-    languages = []
-    for folder in LANG_DIR.iterdir():
-        if not folder.is_dir() or not LANG_CODE.fullmatch(folder.name) or not any(folder.glob("*.json")):
-            continue
-        name = None
-        for file in sorted(folder.glob("*.json")):
-            name = json.loads(file.read_text(encoding="utf-8")).get("language_name", name)
-        languages.append({"code": folder.name, "name": name if isinstance(name, str) and name else folder.name})
-    return sorted(languages, key=lambda item: (item["code"] != "en", item["name"]))
-
-
-def ui_strings(lang):
-    """Merge lang/en/*.json, then overlay lang/<lang>/*.json; untranslated ids fall back to English."""
-    strings = {}
-    for code in dict.fromkeys(["en", lang]):
-        for file in sorted((LANG_DIR / code).glob("*.json")):
-            strings.update(json.loads(file.read_text(encoding="utf-8")))
-    return strings
-
-
-def tr(id, *args):
-    """Server-side t(): the same ids and %1$s placeholders as the browser."""
-    strings = ui_strings(ui_language())
-    text = strings.get(id, id)
-    if isinstance(text, dict):
-        text = text.get("one" if args and args[0] == 1 else "other", id)
-
-    def fill(m):
-        i = int(m[1] or 1) - 1
-        if m[3] == "%":
-            return "%"
-        if i >= len(args):
-            return m[0]
-        if m[3] == "d":
-            return str(round(float(args[i])))
-        return f"{float(args[i]):.{int(m[2])}f}" if m[3] == "f" and m[2] else str(args[i])
-    text = re.sub(r"%(?:(\d+)\$)?(?:\.(\d+))?([sdf%])", fill, text)
-    if strings.get("language_direction") == "rtl":  # same left-to-right isolation of sizes/ranges as i18n.js
-        text = re.sub(r"\d+(?:\.\d+)?%?(?:\s*[×–:/-]\s*\d+(?:\.\d+)?%?)+", lambda m: "\u2066" + m[0] + "\u2069", text)
-    return text
+# The extracted modules take their paths and translations from here, so their tests need no data folder.
+server_i18n.configure(STATIC, read_settings)
+tr = server_i18n.tr
+ui_language = server_i18n.ui_language
+ui_languages = server_i18n.ui_languages
+ui_strings = server_i18n.ui_strings
+media.configure(APP, BG_IDLE_SECONDS, tr)
+detect_faces = media.detect_faces
+BACKGROUND_REMOVER = media.BACKGROUND_REMOVER
 
 
 def write_settings(**changes):

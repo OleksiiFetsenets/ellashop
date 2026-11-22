@@ -42,9 +42,10 @@ if node --test "tests/unit/*.test.mjs" > "$DATA/unit.log" 2>&1; then
 else
   status=1; grep -E '^ℹ (tests|pass|fail) |^✖' "$DATA/unit.log" | sed 's/^/   /'; echo "   log: $DATA/unit.log"
 fi
-# Server helpers (path safety, ids, state writes, translations) run the same way, without a browser.
+# Server helpers (path safety, ids, state writes, translations, media config) run the same way, without a browser.
 echo "== server unit tests"
-if "$PY" tests/unit/test_server.py > "$DATA/server_unit.log" 2>&1; then
+if "$PY" tests/unit/test_server.py > "$DATA/server_unit.log" 2>&1 &&
+   "$PY" tests/unit/test_media_i18n.py >> "$DATA/server_unit.log" 2>&1; then
   echo "   passed ($(grep -E '^Ran [0-9]+ tests' "$DATA/server_unit.log" | tr '\n' ' '))"
 else
   status=1; tail -20 "$DATA/server_unit.log" | sed 's/^/   /'; echo "   log: $DATA/server_unit.log"
