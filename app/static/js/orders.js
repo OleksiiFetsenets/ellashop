@@ -7,7 +7,7 @@
 
 import { Workspaces } from './workspaces.js';
 import { historyAutosaves, recordHistory, resetHistory } from './history.js';
-import { orderInput, orderName, orderPicker, orderRequest, orderState, orderUrl, rememberOrder, workspaceUrl, workspaces } from './app-state.js';
+import { orderInput, orderName, orderPicker, orderRequest, orderState, orderUrl, rememberOrder, savedState, workspaceUrl, workspaces } from './app-state.js';
 import { t } from './i18n.js';
 import { loadImage } from './assets.js';
 import { $ } from './dom.js';
@@ -116,7 +116,7 @@ export async function switchOrder(id, flush = true) {
   orderState.current = order;
   orderInput.value = order.name;
   orderInput.placeholder = order.folder;
-  await ws.restore(order.state?.prints || {}, { source: 'disk', imageFor: file => loadImage(orderUrl(id, file)) });
+  await ws.restore(savedState(order.state?.prints) || {}, { source: 'disk', imageFor: file => loadImage(orderUrl(id, file)) });
   orderState.loading = false;
   rememberOrder(id); updateOrderPicker();
   queueSave(ws.id);
@@ -133,7 +133,7 @@ export async function restoreWorkspace(tab) {
     clearTab(tab);
     const state = await orderRequest(`/api/workspace/${tab}`);
     if (epoch !== ws.epoch) return;
-    await Workspaces.get(tab).restore(state, { source: 'disk', imageFor: file => loadImage(workspaceUrl(tab, file)) });
+    await Workspaces.get(tab).restore(savedState(state) || {}, { source: 'disk', imageFor: file => loadImage(workspaceUrl(tab, file)) });
   } finally { if (epoch === ws.epoch) { ws.loading = false; resetHistory(tab); } }
 }
 

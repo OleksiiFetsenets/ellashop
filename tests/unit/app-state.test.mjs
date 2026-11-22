@@ -4,7 +4,7 @@ import './setup.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { ITEM_FIELDS, itemState, savedItem } = await import('../../app/static/js/app-state.js');
+const { ITEM_FIELDS, STATE_VERSION, itemState, savedItem, savedState } = await import('../../app/static/js/app-state.js');
 
 test('savedItem keeps every editable field and drops unknown keys', () => {
   const saved = { file: 'a.jpg', name: 'A', zoom: 1.2, cx: .4, cy: .6, overlays: [], evil: 'x', __proto__: 'y',
@@ -32,4 +32,23 @@ test('itemState keeps the same fields it can restore', () => {
     if (key === 'fmt') continue;
     assert.ok(ITEM_FIELDS.includes(key), `${key} is restorable`);
   }
+});
+
+test('savedItem drops values of the wrong type', () => {
+  const out = savedItem({ file: 7, zoom: '2', cx: NaN, cy: .3, rot: Infinity, marks: 'yes', overlays: {}, faces: null });
+  assert.equal(out.file, undefined);
+  assert.equal(out.zoom, undefined);
+  assert.equal(out.cx, undefined);
+  assert.equal(out.rot, undefined);
+  assert.equal(out.marks, undefined);
+  assert.equal(out.overlays, undefined);
+  assert.equal(out.faces, undefined);
+  assert.equal(out.cy, .3);
+});
+
+test('savedState accepts this and older versions and refuses a newer one', () => {
+  assert.deepEqual(savedState({ version: STATE_VERSION, items: [] }), { version: STATE_VERSION, items: [] });
+  assert.deepEqual(savedState({ items: [] }), { items: [] });
+  assert.equal(savedState({ version: STATE_VERSION + 1, items: [] }), null);
+  assert.equal(savedState(null), null);
 });

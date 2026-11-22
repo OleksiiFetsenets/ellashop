@@ -57,14 +57,37 @@ export async function storedSource(source, owner) {
   return uploadPhoto(blob, source.name, owner);
 }
 
-// The fields an item may carry in saved state. Restoring keeps only these, so a corrupt or hand-edited
-// state file cannot inject properties into a live item (a version change shows up as a missing/extra key).
-export const ITEM_FIELDS = ['file', 'name', 'rot', 'tilt', 'zoom', 'cx', 'cy', 'orient', 'mode', 'bg', 'density',
-  'overlays', 'faces', 'auto', 'smartPending', 'free', 'wrap', 'marks', 'blur', 'strength'];
-// Saved fields of one item, with unknown keys dropped.
+// The layout version this build writes and can read; a newer file is not guessed at (see savedState).
+export const STATE_VERSION = 1;
+// Saved state whose version this build understands, or null for a newer format (the caller starts empty).
+export function savedState(state) {
+  return state && (state.version ?? 1) <= STATE_VERSION ? state : null;
+}
+
+// The fields an item may carry in saved state, with the type each must have. Restoring keeps only these
+// and drops a value of the wrong type, so a corrupt or hand-edited file cannot inject properties, put a
+// string where a number belongs, or crash the crop maths.
+const FIELD_TYPES = {
+  file: 'string', name: 'string', orient: 'string', mode: 'string', bg: 'string', blur: 'string', auto: 'string',
+  rot: 'number', tilt: 'number', zoom: 'number', cx: 'number', cy: 'number', density: 'number', wrap: 'number',
+  strength: 'number',
+  smartPending: 'boolean', free: 'boolean', marks: 'boolean',
+  overlays: 'array', faces: 'array',
+};
+export const ITEM_FIELDS = Object.keys(FIELD_TYPES);
+// The value when it has the declared type, else undefined.
+function typed(value, type) {
+  if (type === 'array') return Array.isArray(value) ? value : undefined;
+  if (type === 'number') return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  return typeof value === type ? value : undefined;
+}
+// Saved fields of one item, with unknown keys and wrongly typed values dropped.
 export function savedItem(saved) {
   const item = {};
-  for (const key of ITEM_FIELDS) if (saved?.[key] !== undefined) item[key] = saved[key];
+  for (const [key, type] of Object.entries(FIELD_TYPES)) {
+    const value = typed(saved?.[key], type);
+    if (value !== undefined) item[key] = value;
+  }
   return item;
 }
 

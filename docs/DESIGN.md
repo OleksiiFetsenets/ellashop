@@ -97,7 +97,8 @@ Implemented only in `photo-keys.js`; pages contribute behaviour through the `key
 - The order state read-modify-write and workspace saves take `ORDER_LOCK`, so a `pagehide` beacon
   cannot race a normal autosave. Request bodies are capped (`MAX_BODY`).
 - Every order id, workspace tab and file name is validated; symlinked paths are refused.
-- Saved state carries `version: 1`; restoring validates fields instead of spreading the file.
+- Saved state carries `version: 1`; a file from a newer version is not read (`savedState` returns null),
+  and restore keeps only known fields with their expected types (`savedItem`), instead of spreading the file.
 
 ## 6. Tests are the contract
 
