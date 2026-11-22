@@ -59,7 +59,8 @@ export const localFontsReady = fetch('/api/local-fonts').then(r => (r.ok ? r.jso
 export const fontStack = font => { const name = OVERLAY_FONTS.includes(font) ? font : 'Ella';
   return FONT_FALLBACK[name] ? `"${name}", "${FONT_FALLBACK[name]}"` : `"${name}"`; };
 // fontLoads/fontReady are keyed "<weight> <name>"; fontReady is what drawOverlays checks before drawing text.
-export const fontLoads = new Map(), fontReady = new Set(), stickerImages = new Map();
+const fontLoads = new Map(), stickerImages = new Map();
+export const fontReady = new Set();
 // Bumped whenever a font or sticker finishes loading; it is part of the preview cache keys so cached drawings are redone.
 export let assetVersion = 0;
 function assetsChanged() {

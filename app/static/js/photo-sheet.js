@@ -355,7 +355,7 @@ export const PhotoSheet = (() => {
   return {
     CORNERS, cellPath,
     sheetMM, leaf, equal, gridTree, emptyTree, treeLeaves,
-    normalizeTree, nodeRects, sizePack, cellRects, setCellFormats, countGrid,
+    normalizeTree, sizePack, cellRects, setCellFormats, countGrid,
     passportLayout, passportOffsets, fromPassport,
     rowsTemplate, bigTemplate, templateRects, sharedSegments, treeDividers, applyDivider,
     snapDivider, findParent, equalizeTree, treeFits,

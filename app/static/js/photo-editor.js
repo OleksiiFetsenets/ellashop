@@ -16,7 +16,6 @@
 //   PhotoEditor.newItem                          ← tabs.js newItem
 //   PhotoEditor.Stage                            ← ui.js Preview
 //   PhotoEditor.attachOverlays                   ← editor.js textAndStickers (as used by prints.js)
-//   PhotoEditor.History                          ← history.js recordHistory / commitHistory / undo / redo
 
 import { PASSPORT } from './config.js';
 import { t } from './i18n.js';
@@ -387,65 +386,11 @@ export const PhotoEditor = (() => {
 
   // ------------------------------------------------------------ history (undo / redo)
 
-  // Undo/redo over settled states. A step is recorded `delay` ms after the last change, so a drag,
-  // a slider move or a burst of typing is one step. getState() returns JSON-able state;
-  // applyState(state) rebuilds it (may be async); busy() pauses recording; onChange() updates buttons.
-  class History {
-    constructor({ getState, applyState, busy = () => false, onChange = () => {}, limit = 60, delay = 350 }) {
-      Object.assign(this, { getState, applyState, busy, onChange, limit, delay });
-      this.past = []; this.future = []; this.current = null; this.timer = 0; this.restoring = false;
-    }
-    // restoring is true while an undo/redo is being applied, so the changes it makes are not recorded as new steps.
-    snapshot() { return JSON.stringify(this.getState()); }
-    record() {
-      if (this.busy() || this.restoring) return;
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => this.commit(), this.delay);
-    }
-    commit() {
-      clearTimeout(this.timer); this.timer = 0;
-      if (this.busy() || this.restoring) return;
-      const now = this.snapshot();
-      if (now === this.current) return;
-      if (this.current !== null) { this.past.push(this.current); if (this.past.length > this.limit) this.past.shift(); }
-      this.future = []; this.current = now;
-      this.onChange();
-    }
-    reset() {
-      clearTimeout(this.timer); this.timer = 0;
-      this.past = []; this.future = []; this.current = this.snapshot();
-      this.onChange();
-    }
-    async apply(json) {
-      this.restoring = true;
-      try { await this.applyState(JSON.parse(json)); }
-      finally {
-        this.current = this.snapshot();
-        this.restoring = false;
-        clearTimeout(this.timer); this.timer = 0;
-        this.onChange();
-      }
-    }
-    async undo() {
-      if (this.timer) this.commit();
-      if (!this.past.length || this.restoring) return;
-      this.future.push(this.current);
-      await this.apply(this.past.pop());
-    }
-    async redo() {
-      if (!this.future.length || this.restoring) return;
-      this.past.push(this.current);
-      await this.apply(this.future.pop());
-    }
-    get canUndo() { return !!this.past.length || !!this.timer; }
-    get canRedo() { return !!this.future.length; }
-  }
-
   return {
     srcDims, outMM, overlayFrame, placement, rotatedFace, newItem,
     manual, clampTilt, setTilt, rotate,
     clampZoom, canZoom, setZoom, wheelZoom, keyZoom, setMode, reset,
     pan, smartPlace, detectFaces, drawFaces, passportRule,
-    Stage, attachOverlays, History,
+    Stage, attachOverlays,
   };
 })();

@@ -392,9 +392,7 @@ export const PhotoRender = (() => {
   }
 
   return {
-    drawRotated, blurredBackdrop, printBackground, textLines, overlayBox, drawOverlays, readyOverlays,
-    renderItem, renderHQ, shrinks, renderToCanvas,
-    densityFilter, applyDensity,
-    jpegBlob, saveFile, exportItem, exportCanvas, renderSheet, exportSheet, exportAll,
+    blurredBackdrop, overlayBox, drawOverlays, renderItem,
+    densityFilter, jpegBlob, exportItem, renderSheet, exportSheet, exportAll,
   };
 })();

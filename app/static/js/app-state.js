@@ -54,6 +54,6 @@ export async function storedSource(source, owner) {
 
 // JSON-able copy of an item for saving: drops runtime-only fields and keeps just the format id.
 export function itemState(item) {
-  const { img, wrapCache, renderKey, faceError, ...settings } = item;
+  const { img, wrapCache, faceError, ...settings } = item;
   return { ...settings, fmt: item.fmt?.id };
 }
