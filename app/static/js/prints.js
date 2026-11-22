@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------- prints
 
 import { FORMATS, customSizeControl, fmtLabel, formatById } from './config.js';
-import { $, $$, setStatus } from './dom.js';
+import { $, setStatus } from './dom.js';
 import { PhotoUI } from './photo-ui.js';
 import { AppConfig } from './app-config.js';
 import { PhotoEditor } from './photo-editor.js';

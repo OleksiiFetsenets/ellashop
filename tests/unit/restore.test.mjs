@@ -32,6 +32,11 @@ test('a broken photo is reported on disk and thrown on undo', async () => {
   await assert.rejects(restoreItem({ file: 'x.jpg' }, { imageFor: broken, formats, source: 'undo' }));
 });
 
+test('a disk load without a status line still throws, so the caller cannot store a null item', async () => {
+  const broken = async () => { throw new Error('gone'); };
+  await assert.rejects(restoreItem({ file: 'x.jpg' }, { imageFor: broken, formats, source: 'disk' }));
+});
+
 test('restoreItems keeps order and drops only failed entries', async () => {
   const items = await restoreItems({ items: [{ file: 'a.jpg' }, { name: 'no file' }, { file: 'b.jpg' }] },
     { imageFor, formats, source: 'disk', onError: () => {} });

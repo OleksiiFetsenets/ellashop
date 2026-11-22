@@ -53,6 +53,10 @@ order id) live in `localStorage` through one `store()`.
 | `orders.js` | autosave scheduling, order lifecycle, pagehide beacon | know pages |
 | `history.js` | undo/redo snapshots; asks orders to save through `historyAutosaves` | import orders |
 | `workspaces.js` | registry pages register in | know a page |
+| `ui.js` | drawing helpers over a canvas: composition guides, measurements, segments, drop zones | own page state |
+| `tabs.js` | the tab strip that swaps the visible page | know a page |
+| `shortcuts.js` | undo/redo keys and their buttons (⌘Z, ⇧⌘Z, Ctrl+Y) | handle photo keys |
+| `app-config.js` | server capability flags (faces available) and settings load | own UI |
 | `assets.js` | image/font/sticker loading, density filter, blank white photo | know a page |
 | `i18n.js`, `dom.js`, `icons.js`, `grid-nav.js` | translations, DOM helpers, Material Symbols, grid geometry | grow into pages |
 | `app/server.py` | HTTP routes, storage paths, cleanup, settings | own translations or vision |
@@ -64,8 +68,9 @@ hold page state only. `main.js` is the single entry and the `window.ellashop` te
 
 ## 4. Hotkeys
 
-Implemented only in `photo-keys.js`; pages contribute behaviour through the `keys.register` contract
-(`item`, `stage`, `grid`, `changed`, `escape?`, `guides?`, `sheet?`, `panTarget?`).
+Photo keys are implemented only in `photo-keys.js`; pages contribute behaviour through the
+`keys.register` contract (`item`, `stage`, `grid`, `changed`, `escape?`, `guides?`, `sheet?`,
+`panTarget?`). Undo/redo keys and their buttons are the one other handler, in `shortcuts.js`.
 
 | Keys | Where | Action |
 |---|---|---|

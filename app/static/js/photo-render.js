@@ -1,22 +1,12 @@
 // Render engine and export: draws an edited item (photo, background, overlays) at preview or print
 // quality and saves it as a JPEG with the real DPI. Pages and the Photo Editor call this; it never
-// touches page controls. Uses photo-editor.js (coordinates) and assets.js (font/sticker loaders).
+// touches page controls. Uses placement.js (coordinates), assets.js (font/sticker loaders) and
+// photo-sheet.js (collage/passport sheet layout). `renderKey` is the one cache key for anything drawn.
 //
-// Moved here from (the old copies are gone):
-//   PhotoRender.drawRotated                     ← render.js drawRotated
-//   PhotoRender.blurredBackdrop / printBackground ← canvas.js (blurredBackdrop / printBackground were in canvas.js)
-//   PhotoRender.textLines / drawOverlays (+ helpers) ← render.js textWidth / textLines / drawSpacedText /
-//                                                   stickerStroke / overlayBox / drawOverlays
-//   PhotoRender.readyOverlays                   ← render.js readyOverlays (font/sticker loading reused)
-//   PhotoRender.renderItem                      ← render.js renderItem
-//   PhotoRender.renderHQ / shrinks / renderToCanvas ← render.js renderHQ / shrinks (renderToCanvas moved here)
-//   PhotoRender.applyDensity / densityFilter    ← render.js applyDensity / densityFilter
-//   PhotoRender.jpegBlob / saveFile             ← render.js jpegBlob / saveFile
-//   PhotoRender.exportItem                      ← prints.js savePrint, canvas.js saveCanvas (shared shape)
-//   PhotoRender.exportCanvas                    ← passport.js savePassport
-//   PhotoRender.renderSheet / exportSheet       ← collage.js renderCollage / saveCollageSheet, passport.js renderSheet /
-//                                                 savePassport (linked cells, 'full' cut lines)
-//   PhotoRender.exportAll                       ← prints.js #save-all, canvas.js / passport.js save-all loops
+// Originally moved here from: render.js (drawing, overlays, density, saving), canvas.js
+// (blurredBackdrop), prints.js savePrint / canvas.js saveCanvas (exportItem), passport.js savePassport
+// (exportCanvas, renderSheet/exportSheet), collage.js (renderSheet/exportSheet) and the save-all loops
+// (exportAll). Names without a caller outside this module stayed private.
 
 import { OVERLAY_FONTS, ensureFont, fontReady, fontStack, fontWeight, readyOverlays, stickerImage } from './assets.js';
 import { DPI, mm2px } from './config.js';

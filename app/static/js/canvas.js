@@ -3,7 +3,7 @@
 // Registers itself as a workspace (workspaces.js); other pages use only its `api` (addRendered).
 // ---------------------------------------------------------------- canvas
 
-import { $, $$, setStatus } from './dom.js';
+import { $, setStatus } from './dom.js';
 import { PhotoUI } from './photo-ui.js';
 import { CANVAS_DPI, CANVAS_FORMATS, customSizeControl, fmtLabel, formatById } from './config.js';
 import { t } from './i18n.js';

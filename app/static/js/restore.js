@@ -15,8 +15,10 @@ export async function restoreItem(saved, { imageFor, formats, source, onError })
     return PhotoEditor.newItem(await imageFor(saved.file), saved.name || saved.file,
       { ...savedItem(saved), fmt: formatById(formats, saved.fmt) });
   } catch (e) {
-    if (source !== 'disk') throw e;
-    onError?.(saved, e);
+    // A disk load reports a broken photo and keeps going only when the caller gave it a status line;
+    // without one the error must reach the caller's own catch (Passport wraps each job in one).
+    if (source !== 'disk' || !onError) throw e;
+    onError(saved, e);
     return null;
   }
 }

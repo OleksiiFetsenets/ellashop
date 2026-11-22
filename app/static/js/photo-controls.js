@@ -6,7 +6,7 @@ import { applyStrings } from './i18n.js';
 import { icon } from './icons.js';
 
 // Parse an HTML string into a DocumentFragment.
-export const html = s => { const tpl = document.createElement('template'); tpl.innerHTML = s.trim(); return tpl.content; };
+const html = s => { const tpl = document.createElement('template'); tpl.innerHTML = s.trim(); return tpl.content; };
 
 // ------------------------------------------------------------ markup
 
