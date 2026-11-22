@@ -1,0 +1,89 @@
+[
+ {
+  "op": "goto",
+  "url": "http://localhost:8799/"
+ },
+ {
+  "op": "waitFor",
+  "sel": "#prints"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const b=document.querySelector('dialog.resume-dialog button[value=continue]'); if(b) b.click(); return b ? 'resumed' : 'fresh'})()"
+ },
+ {
+  "op": "sleep",
+  "ms": 1500
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{document.activeElement?.blur(); window.__n=ellashop.prints.items.length; return 'prints before '+window.__n})()"
+ },
+ {
+  "op": "press",
+  "key": "n"
+ },
+ {
+  "op": "sleep",
+  "ms": 1200
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints; if(p.items.length!==window.__n+1) throw Error('N adds one white sheet: '+p.items.length); const it=p.item; if(it.fmt.id!=='20x30') throw Error('white sheet is 20x30: '+it.fmt.id); if(p.items[window.__n]!==it) throw Error('the new sheet is selected'); return 'N ok'})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const c=document.querySelector('#prints-canvas'), x=c.getContext('2d'); const px=x.getImageData(Math.floor(c.width/2), Math.floor(c.height/2), 1, 1).data; if(px[0]!==255||px[1]!==255||px[2]!==255) throw Error('the sheet is white: '+[...px]); return 'white '+c.width+'x'+c.height})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const names=[...document.querySelectorAll('#prints-queue .name')].map(n=>n.textContent); if(!names.some(n=>n.includes('White sheet'))) throw Error('queue names the sheet: '+names.join(', ')); return 'queue ok'})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const b=document.querySelector('#prints-view-bar [data-view=single]'); if(b && !b.hidden) b.click(); return 'single view'})()"
+ },
+ {
+  "op": "sleep",
+  "ms": 400
+ },
+ {
+  "op": "press",
+  "key": "t"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(!o||o.type!=='text') throw Error('T works on the white sheet'); return 'text ok'})()"
+ },
+ {
+  "op": "goto",
+  "url": "http://localhost:8799/"
+ },
+ {
+  "op": "waitFor",
+  "sel": "#prints"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const b=document.querySelector('dialog.resume-dialog button[value=continue]'); if(b) b.click(); return b ? 'resumed' : 'fresh'})()"
+ },
+ {
+  "op": "sleep",
+  "ms": 2500
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints, sheet=p.items.find(i=>i.name.includes('White sheet')); if(!sheet) throw Error('the white sheet survives a reload: '+p.items.map(i=>i.name).join(', ')); if(sheet.fmt.id!=='20x30') throw Error('format restored: '+sheet.fmt.id); if(!sheet.file) throw Error('the sheet has a stored file'); return 'restored ok'})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{window.confirm=()=>true; const rows=[...document.querySelectorAll('#prints-queue li')]; const row=rows.find(li=>li.querySelector('.name').textContent.includes('White sheet')); if(!row) throw Error('sheet row'); row.querySelector('.del').click(); const b=document.querySelector('#prints-view-bar [data-view=grid]'); if(b) b.click(); return 'removed after the check'})()"
+ },
+ {
+  "op": "sleep",
+  "ms": 2000
+ },
+ {
+  "op": "assertNoErrors"
+ }
+]

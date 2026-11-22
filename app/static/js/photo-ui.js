@@ -464,7 +464,8 @@ export const PhotoUI = (() => {
   // active() is true. Keys: arrows pan 0.5 mm (Alt: 0.1 mm), Shift+←/→ tilt 0.5° (Alt: 0.1°), +/− zoom 10%
   // (Shift or Alt: 2%; Shift+wheel also zooms 5× slower), O turns the composition guide, digits 1-9 pick
   // a guide in single view (the same digit again: none; in the grid, 1 toggles thirds on the edited card),
-  // Tab flips grid/single, T adds a text overlay, Escape / [ / ] / PageUp / PageDown switch view and photo.
+  // Tab flips grid/single, T adds a text overlay, N adds a white sheet (Prints), Escape / [ / ] / PageUp / PageDown
+  // switch view and photo.
   // With a text overlay selected in single view, arrows, +/−, Delete and Escape act on the overlay instead,
   // and digits 1-9 pick its font by the picker's order.
   //   register(name, {
@@ -475,6 +476,7 @@ export const PhotoUI = (() => {
   //     grid?         photoGrid: pans on the grid card when one is on screen; Escape/[/] use it
   //     panTarget?(item)  canvas to pan on, when it is not the grid card (Collage: the selected sheet cell)
   //     escape?()     the page's own Escape; returns true when it handled the key (Collage: single view → sheet)
+  //     sheet?()      N adds a blank white sheet (Prints only)
   //     guides?()     false while the stage is not on screen, so O is ignored (Collage sheet view)
   //   })
   const keys = (() => {
@@ -538,6 +540,11 @@ export const PhotoUI = (() => {
       if (e.key === 'Tab' && grid && !inDialog && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey
         && !anyField(e) && !e.target.closest?.('button, a, [role=button], summary')) {
         if (page.item()) { grid.choose(grid.visible() ? 'single' : 'grid'); e.preventDefault(); }
+        return;
+      }
+      // N adds a blank white sheet on pages that offer one (Prints).
+      if (e.key.toLowerCase() === 'n' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !anyField(e) && !inDialog) {
+        if (page.sheet) { page.sheet(); e.preventDefault(); }
         return;
       }
       // T adds a text overlay; only in single view, where there is a stage to edit it on.

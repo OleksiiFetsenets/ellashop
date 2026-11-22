@@ -16,6 +16,17 @@ export function loadImage(src) {
   });
 }
 
+// A blank white raster, the source of a Prints white sheet: { blob, name } for the upload and the item.
+// 200×300 px keeps the 2:3 print ratio (it is only ever white, so it upscales to any DPI).
+export async function whitePhoto() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 200; canvas.height = 300;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  return { blob, name: 'white-sheet.png' };
+}
+
 // Sticker files in app/static/stickers; stickerImage() refuses any name not in this list.
 export const STICKERS = ['heart.svg', 'crown.svg', 'thumbs-up.svg', 'smile.svg', 'rainbow.svg', 'teddy.svg',
   'dog.svg', 'sunflower.svg', 'kiss-mark.svg', 'cake.svg', 'blossom.svg', 'joy.svg', 'confetti.svg',
