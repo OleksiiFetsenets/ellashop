@@ -172,15 +172,16 @@ export const PhotoEditor = (() => {
     placement(item, W, H);
   }
 
-  // Ask the server for faces; returns boxes in original-photo pixels.
-  async function detectFaces(item) {
-    const image = await (await fetch(item.img.src)).blob();
-    const res = await fetch('/api/faces', { method: 'POST', body: image });
+  // Ask the server for faces; returns boxes in original-photo pixels. `image` is the photo to detect on
+  // (Passport passes its untouched original, not the cut-out shown in item.img).
+  async function detectFaces(item, image = null) {
+    const res = await fetch('/api/faces', { method: 'POST', body: image || await (await fetch(item.img.src)).blob() });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || t('prints_face_detection_failed'));
     // The server may downscale before detecting; scale the boxes back to the full photo.
     const kx = item.img.naturalWidth / data.width, ky = item.img.naturalHeight / data.height;
-    return data.faces.map(f => ({ ...f, x: f.x * kx, y: f.y * ky, w: f.w * kx, h: f.h * ky }));
+    return data.faces.map(f => ({ ...f, x: f.x * kx, y: f.y * ky, w: f.w * kx, h: f.h * ky,
+      eyes: f.eyes?.map(([x, y]) => [x * kx, y * ky]) }));
   }
 
   // ------------------------------------------------------------ passport rule

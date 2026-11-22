@@ -154,12 +154,9 @@ async function ppDetectFace(job) {
   const epoch = workspaces.passport.epoch;
   job.face = null;
   try {
-    const res = await fetch('/api/faces', { method: 'POST', body: await jobOriginal(job) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || t('passport_face_detection_failed'));
-    const kx = job.item.img.naturalWidth / data.width, ky = job.item.img.naturalHeight / data.height;
-    const f = data.faces.sort((a, b) => b.w * b.h - a.w * a.h)[0];
-    job.face = f ? { x: f.x * kx, y: f.y * ky, w: f.w * kx, h: f.h * ky, eyes: f.eyes.map(([x, y]) => [x * kx, y * ky]) } : false;
+    const faces = await PhotoEditor.detectFaces(job.item, await jobOriginal(job));
+    const f = faces.sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    job.face = f ? { x: f.x, y: f.y, w: f.w, h: f.h, eyes: f.eyes } : false;
   } catch { job.face = false; }
   if (epoch !== workspaces.passport.epoch || !pp.jobs.includes(job)) return;
   if ($('#pp-align-new').checked && job.item.auto !== '') ppAutoAlign(job);
@@ -316,16 +313,8 @@ $('#pp-save-all').addEventListener('click', async () => {
   } catch (e) { setStatus(st, t('passport_saved_sheets_error', saved, e.message), true); }
 });
 
-// Measurement checkbox (the other pages wire theirs through PhotoUI.wireGuides); remembered in localStorage.
-{
-  const box = $('#pp-measure');
-  try { box.checked = localStorage.getItem('ellashop-measure-passport') === 'on'; } catch (_) { /* storage may be unavailable */ }
-  pp.preview.showMeasure = box.checked;
-  box.addEventListener('change', () => {
-    pp.preview.showMeasure = box.checked; pp.preview.draw();
-    try { localStorage.setItem('ellashop-measure-passport', box.checked ? 'on' : 'off'); } catch (_) { /* storage may be unavailable */ }
-  });
-}
+// Measurement checkbox, remembered per page; Passport has no composition picker, so wireGuides stops after it.
+PhotoUI.wireGuides('pp', pp.preview, 'passport');
 
 // Rebuild the photos from saved state (see restorePrints for 'disk' and 'undo'). Opening saved work also
 // restarts face detection for photos whose detection had not finished.
