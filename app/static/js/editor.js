@@ -229,7 +229,7 @@ export function textAndStickers(root, state, refresh, preview) {
       ctx.restore();
     }
     ctx.save(); ctx.translate(g.cx, g.cy); ctx.rotate(g.angle);
-    ctx.strokeStyle = '#2f6fdf'; ctx.lineWidth = 2 * k; ctx.setLineDash([5 * k, 4 * k]);
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 2 * k; ctx.setLineDash([5 * k, 4 * k]);
     ctx.strokeRect(-g.w / 2, -g.h / 2, g.w, g.h); ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(0, -g.h / 2); ctx.lineTo(0, -g.h / 2 - 24 * k); ctx.stroke();
     for (const [x, y] of [[g.w / 2, g.h / 2], [0, -g.h / 2 - 24 * k]]) {

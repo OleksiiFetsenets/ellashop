@@ -26,6 +26,7 @@ import { PhotoEditor } from './photo-editor.js';
 import { setSeg } from './ui.js';
 import { PhotoRender } from './photo-render.js';
 import { assetVersion } from './assets.js';
+import { gridTarget } from './grid-nav.js';
 
 export const PhotoUI = (() => {
   // Parse an HTML string into a DocumentFragment.
@@ -285,9 +286,10 @@ export const PhotoUI = (() => {
   //   onSelect   pointer went down on it;  onMove  repaint after each pan or zoom step
   //   onDone     after a drag that moved, or 250 ms after the last wheel step (one save per burst)
   // The page's own scrolling is blocked only while the photo can zoom (not in fit / blurred-border mode).
-  function photoCanvas(canvas, item, { frontRect = (it, W, H) => ({ x: 0, y: 0, w: W, h: H }), onSelect, onMove, onDone }) {
+  function photoCanvas(canvas, item, { frontRect = (it, W, H) => ({ x: 0, y: 0, w: W, h: H }), onSelect, onMove, onDone, locked = () => false }) {
     let last = null, moved = false, wheelTimer = 0;
     canvas.addEventListener('pointerdown', e => {
+      if (locked()) return;
       onSelect?.();
       last = [e.clientX, e.clientY]; moved = false; canvas.setPointerCapture(e.pointerId);
     });
@@ -301,6 +303,7 @@ export const PhotoUI = (() => {
     canvas.addEventListener('pointerup', () => { last = null; if (moved) onDone?.(); });
     canvas.addEventListener('pointercancel', () => { last = null; });
     canvas.addEventListener('wheel', e => {
+      if (locked()) return;
       if (!PhotoEditor.wheelZoom(item, e)) return;
       e.preventDefault();
       onMove?.();
@@ -340,12 +343,36 @@ export const PhotoUI = (() => {
   function photoGrid(state, stageEl, grid, bar, hint, label, sizeMM, render, refresh, kind, save) {
     const cards = new WeakMap();
     stageEl.classList.add('photo-stage');
+    // Browsing (locked) vs editing the selected photo. Runtime only, never saved.
+    let editing = false, lastSel = null;
+    function setEditing(on) {
+      editing = !!on && !!state.sel;
+      if (!editing) state.preview.overlayEditor?.select(null);
+      update();
+    }
+    const toggleEditing = () => setEditing(!editing);
+    // The stage follows this grid: browsing blocks drag/zoom there; a plain click toggles editing.
+    state.preview.locked = () => !editing;
+    state.preview.onActivate = toggleEditing;
     // Switch between 'grid' and 'single' view (does nothing with no photos).
-    function choose(view) { if (state.items.length) { state.view = view; state.preview.overlayEditor?.select(null); update(); save?.(); } }
+    function choose(view) { if (state.items.length) { state.view = view; editing = false; state.preview.overlayEditor?.select(null); update(); save?.(); } }
     // Select the previous (-1) or next (+1) photo in single view.
     function step(delta) {
       const next = neighbour(state.items, state.sel, delta);
-      if (next) { state.sel = next; refresh(); }
+      if (next) { state.sel = next; editing = false; refresh(); }
+    }
+    // Arrow keys in the grid: move the selection by what the user sees (rows and columns).
+    function move(key) {
+      if (grid.hidden) return;
+      const els = [...grid.children];
+      const from = state.items.indexOf(state.sel);
+      const to = gridTarget(els.map(el => el.getBoundingClientRect()), from, key,
+        getComputedStyle(grid).direction === 'rtl');
+      if (to == null || to === from) return;
+      state.sel = state.items[to];
+      state.preview.overlayEditor?.select(null);
+      refresh();
+      grid.children[to]?.scrollIntoView({ block: 'nearest' });
     }
     bar.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -361,13 +388,20 @@ export const PhotoUI = (() => {
       const card = document.createElement('div');
       card.className = 'photo-card';
       card.innerHTML = `<button class="eye" title="${t('prints_open_single_view')}">👁</button><canvas></canvas><div class="name"></div><div class="fmt"></div>`;
-      card.addEventListener('click', () => { if (state.sel !== it) { state.sel = it; refresh(); } });
-      card.querySelector('.eye').addEventListener('click', e => { e.stopPropagation(); state.sel = it; state.view = 'single'; refresh(); });
-      // Dragging a thumbnail pans the crop; refresh() runs once on release, only if it moved.
+      // Click selects; clicking the selected card toggles editing. A drag must not count as a click.
+      let dragged = false;
+      card.addEventListener('click', () => {
+        if (dragged) { dragged = false; return; }
+        if (state.sel !== it) { state.sel = it; editing = false; refresh(); }
+        else toggleEditing();
+      });
+      card.querySelector('.eye').addEventListener('click', e => { e.stopPropagation(); state.sel = it; editing = false; state.view = 'single'; refresh(); });
+      // Dragging a thumbnail pans the crop, but only while this photo is being edited.
       photoCanvas(card.querySelector('canvas'), it, {
         frontRect: state.preview.frontRect,
+        locked: () => !editing || state.sel !== it,
         onSelect: () => { if (state.sel !== it) { state.sel = it; refresh(); } },
-        onMove: () => paint(card, it),
+        onMove: () => { dragged = true; paint(card, it); },
         onDone: refresh,
       });
       cards.set(it, card);
@@ -378,6 +412,8 @@ export const PhotoUI = (() => {
       return !grid.hidden && cards.get(it)?.isConnected ? cards.get(it).querySelector('canvas') : null;
     }
     function update() {
+      // A selection change from anywhere (queue, removal) leaves editing.
+      if (state.sel !== lastSel) { lastSel = state.sel; editing = false; }
       // Default view: grid for several photos, single for one. Grid cards are rebuilt only for the active tab.
       const count = state.items.length, view = state.view || (count > 1 ? 'grid' : 'single');
       const single = view === 'single';
@@ -386,6 +422,9 @@ export const PhotoUI = (() => {
       hint.hidden = !!count && !single;
       bar.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
       stepBar(bar, state.items, state.sel, single);
+      stageEl.classList.toggle('editing', editing);
+      grid.classList.toggle('grid-editing', editing);
+      state.preview.canvas.classList.toggle('editing', editing);
       if (grid.hidden || !stageEl.closest('.view.active')) return;
       grid.replaceChildren();
       for (const it of state.items) {
@@ -395,10 +434,14 @@ export const PhotoUI = (() => {
         card.querySelector('.name').textContent = it.name;
         card.querySelector('.fmt').textContent = label(it);
         card.classList.toggle('sel', it === state.sel);
+        card.classList.toggle('editing', editing && it === state.sel);
         grid.appendChild(card);
       }
     }
-    return { update, choose, step, cardCanvas };
+    return {
+      update, choose, step, cardCanvas, move, setEditing, toggleEditing,
+      editing: () => editing, visible: () => !grid.hidden,
+    };
   }
 
   // ------------------------------------------------------------ keyboard
@@ -449,6 +492,15 @@ export const PhotoUI = (() => {
 
     document.addEventListener('keydown', e => {
       const page = current(); if (!page) return;
+      const grid = page.grid, inDialog = !!e.target.closest?.('dialog');
+      // Enter flips the edit lock on the selected photo; buttons and dialog fields keep their own Enter.
+      if (e.key === 'Enter' && grid && !inDialog && !e.target.closest?.('button, a, [role=button]')
+        && !e.metaKey && !e.ctrlKey && !e.altKey && !anyField(e)) {
+        if (page.item()) { grid.toggleEditing(); e.preventDefault(); }
+        return;
+      }
+      // Escape leaves editing first; otherwise the page's own Escape runs (Collage single view, grid view).
+      if (e.key === 'Escape' && !inDialog && grid?.editing()) { grid.setEditing(false); e.preventDefault(); return; }
       if (e.key === 'Escape' && page.escape) { if (page.escape()) e.preventDefault(); return; }
       const dir = ARROWS[e.key];
       const zoom = { '+': 1, '=': 1, '-': -1, '_': -1 }[e.key];
@@ -456,6 +508,14 @@ export const PhotoUI = (() => {
         if (e.metaKey || e.ctrlKey || typing(e)) return;
         const item = page.item();
         if (!item) return;
+        // Browsing: arrows move the selection in the grid or the photo in single view; +/− does nothing.
+        if (grid && !grid.editing()) {
+          if (zoom) return;
+          if (grid.visible()) grid.move(e.key);
+          else grid.step(dir[0] || (dir[1] > 0 ? 1 : -1));
+          e.preventDefault();
+          return;
+        }
         if (zoom) {
           if (!PhotoEditor.keyZoom(item, zoom, e.shiftKey || e.altKey)) return;
           e.preventDefault();
@@ -482,7 +542,7 @@ export const PhotoUI = (() => {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.('input[type=text], input[type=number], textarea, [contenteditable]')) return;
-      const grid = page.grid; if (!grid) return;
+      if (!grid) return;
       if (e.key === 'Escape') grid.choose('grid');
       else if (e.key === ']' || e.key === 'PageDown') grid.step(1);
       else if (e.key === '[' || e.key === 'PageUp') grid.step(-1);

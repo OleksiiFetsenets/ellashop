@@ -1,0 +1,89 @@
+[
+ {
+  "op": "goto",
+  "url": "http://localhost:8799/"
+ },
+ {
+  "op": "waitFor",
+  "sel": "dialog.resume-dialog"
+ },
+ {
+  "op": "click",
+  "sel": "dialog.resume-dialog button[value=continue]"
+ },
+ {
+  "op": "sleep",
+  "ms": 1500
+ },
+ {
+  "op": "click",
+  "sel": "[data-view=grid]"
+ },
+ {
+  "op": "sleep",
+  "ms": 300
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints; p.sel=p.items[0]; return 'selected '+p.items.indexOf(p.sel)})()"
+ },
+ {
+  "op": "press",
+  "key": "ArrowRight"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints, i=p.items.indexOf(p.sel); if(i!==1) throw Error('ArrowRight selects the next card: '+i); return 'ArrowRight ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "ArrowLeft"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints, i=p.items.indexOf(p.sel); if(i!==0) throw Error('ArrowLeft selects the previous card: '+i); return 'ArrowLeft ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "ArrowLeft"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints, i=p.items.indexOf(p.sel); if(i!==p.items.length-1) throw Error('ArrowLeft wraps to the last card: '+i); return 'wrap ok'})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{document.activeElement?.blur(); return 'blurred'})()"
+ },
+ {
+  "op": "press",
+  "key": "Enter"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const g=document.querySelector('.photo-card.editing'); if(!g) throw Error('Enter unlocks the selected card'); return 'editing ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "="
+ },
+ {
+  "op": "press",
+  "key": "Escape"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints; if(document.querySelector('.photo-card.editing')) throw Error('Escape locks the card'); const z=p.item.zoom; window.__z=z; return 'locked at '+z})()"
+ },
+ {
+  "op": "press",
+  "key": "="
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints; if(p.item.zoom!==window.__z) throw Error('locked + does not zoom: '+p.item.zoom+' != '+window.__z); return 'locked zoom ignored ok'})()"
+ },
+ {
+  "op": "assertNoErrors"
+ }
+]

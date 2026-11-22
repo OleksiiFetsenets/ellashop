@@ -273,12 +273,14 @@ export const PhotoEditor = (() => {
   // ------------------------------------------------------------ stage (interactive preview)
 
   // Drag to pan, drag a corner to tilt, wheel to zoom; fits inside its stage element.
-  // Options: getItem, onChange(settled), overlay(ctx, item, pxPerMM), sizeMM, render, frontRect, frameDraw.
+  // Options: getItem, onChange(settled), overlay(ctx, item, pxPerMM), sizeMM, render, frontRect, frameDraw,
+  // locked() (true = browsing, no drag/zoom), onActivate() (plain click on the photo); a page can
+  // also assign them after construction (photoGrid does) since every event reads them fresh.
   class Stage {
-    constructor(canvas, stage, { getItem, onChange, overlay, sizeMM = outMM, render = PhotoRender.renderItem, frontRect = (item, W, H) => ({ x: 0, y: 0, w: W, h: H }), frameDraw = false }) {
-      Object.assign(this, { canvas, stage, getItem, onChange, overlay, sizeMM, render, frontRect, frameDraw });
+    constructor(canvas, stage, { getItem, onChange, overlay, sizeMM = outMM, render = PhotoRender.renderItem, frontRect = (item, W, H) => ({ x: 0, y: 0, w: W, h: H }), frameDraw = false, locked = () => false, onActivate }) {
+      Object.assign(this, { canvas, stage, getItem, onChange, overlay, sizeMM, render, frontRect, frameDraw, locked, onActivate });
       this.ctx = canvas.getContext('2d');
-      let last = null, rotating = null, overlayDrag = null;
+      let last = null, rotating = null, overlayDrag = null, press = null, moved = false;
       // Pointer is within 16 px of a corner handle (handles are drawn 10 px in from each corner).
       const corner = e => {
         const r = canvas.getBoundingClientRect();
@@ -293,16 +295,24 @@ export const PhotoEditor = (() => {
       };
       canvas.addEventListener('pointerdown', e => {
         const item = this.getItem(); if (!item) return;
+        press = [e.clientX, e.clientY]; moved = false;
+        if (this.locked()) return;
         last = [e.clientX, e.clientY];
         overlayDrag = this.overlayEditor?.pointerDown(e, item, this) || null;
         if (!overlayDrag && corner(e)) rotating = { tilt: item.tilt, angle: angle(e) };
         canvas.setPointerCapture(e.pointerId);
       });
-      canvas.addEventListener('pointerup', () => { if (last) { if (overlayDrag) this.overlayEditor.changed(true); else this.onChange(true); } last = rotating = overlayDrag = null; this.overlayEditor?.clearGuides(); });
-      canvas.addEventListener('pointercancel', () => { last = rotating = overlayDrag = null; this.overlayEditor?.clearGuides(); });
+      canvas.addEventListener('pointerup', () => {
+        const click = press && !moved && !overlayDrag && !rotating;
+        if (last) { if (overlayDrag) this.overlayEditor.changed(true); else this.onChange(true); }
+        if (click && (last || this.locked())) this.onActivate?.();
+        last = rotating = overlayDrag = press = null; this.overlayEditor?.clearGuides();
+      });
+      canvas.addEventListener('pointercancel', () => { last = rotating = overlayDrag = press = null; this.overlayEditor?.clearGuides(); });
       canvas.addEventListener('pointermove', e => {
         const item = this.getItem();
-        if (!last) { canvas.style.cursor = this.overlayEditor?.cursor(e, item, this) || (corner(e) && item ? 'alias' : 'grab'); return; }
+        if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 3) moved = true;
+        if (!last) { canvas.style.cursor = this.locked() ? (item ? 'pointer' : 'default') : this.overlayEditor?.cursor(e, item, this) || (corner(e) && item ? 'alias' : 'grab'); return; }
         if (!item) return;
         if (overlayDrag) this.overlayEditor.pointerMove(e, overlayDrag, item, this);
         else if (rotating) {
@@ -318,7 +328,7 @@ export const PhotoEditor = (() => {
       });
       canvas.addEventListener('dblclick', e => this.overlayEditor?.doubleClick(e, this));
       canvas.addEventListener('wheel', e => {
-        const item = this.getItem(); if (!item || !wheelZoom(item, e)) return;
+        const item = this.getItem(); if (!item || this.locked() || !wheelZoom(item, e)) return;
         e.preventDefault();
         this.redraw(); this.onChange(true);
       }, { passive: false });
@@ -352,9 +362,9 @@ export const PhotoEditor = (() => {
       if (this.composition) drawComposition(this.ctx, this.frontRect(item, this.canvas.width, this.canvas.height), this.composition, this.compositionTurn || 0);
       if (this.overlay) this.overlay(this.ctx, item, this.canvas.width / mm.w);
       this.overlayEditor?.drawSelection(this.ctx, item, this);
-      // Blue round handles in the four corners: drag one to tilt the photo.
+      // Ink round handles in the four corners: drag one to tilt the photo.
       this.ctx.save();
-      this.ctx.fillStyle = '#2f6fdf';
+      this.ctx.fillStyle = '#141414';
       this.ctx.strokeStyle = '#fff';
       this.ctx.lineWidth = 2 * k;
       for (const x of [10 * k, this.canvas.width - 10 * k]) for (const y of [10 * k, this.canvas.height - 10 * k]) {
