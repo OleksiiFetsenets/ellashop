@@ -1,0 +1,108 @@
+# Ellashop — the intended design
+
+This is the authority for the app's structure: the objects, which module owns what, what is saved,
+and which key does what. When code and this document disagree, the code is wrong. Section numbers are
+stable because code comments cite them.
+
+## 1. What Ellashop is
+
+A local photo-printing tool: crop photos to print formats, lay out passport sheets and collages, and
+export print-ready files. It runs on one machine, one operator, no account, no network beyond localhost;
+photos never leave the computer. Everything below serves that: offline, inspectable, no build step.
+
+## 2. The object model
+
+- **Order** — a Prints job: a folder under `photos/orders/<id>/` with `order.json` (metadata and the
+  saved Prints state, `version: 1`) and `files/` (the source photos). Orders are created, renamed,
+  switched and deleted from the header.
+- **Item** — one photo being placed on one print: the loaded `Image`, the format, the crop
+  (`zoom`, `cx`, `cy`, `rot`, `tilt`), the fill `mode` (`fill` / `fit` / `blur`), `orient`, `bg`,
+  `density`, and `overlays` (text and stickers). `auto` records smart placement's reason;
+  `smartPending` means "place once faces are known". Items are plain objects, mutated in place.
+- **Overlay** — text or a sticker on an item: `type`, position as fractions of the frame (`x`, `y`),
+  `size` in mm, `rot`, plus text fields (font, bold, colour, outline, spacing). Ids are `o<time>-<n>`.
+- **Workspace** — a tab that is not an order: **Canvas** (one large print plus wrap), **Passport**
+  (jobs cut out on white, laid out on a sheet), **Collage** (sheets of cells, a photo pool). Each keeps
+  `photos/workspace/<tab>/state.json` (`version: 1`) and `files/`.
+- **Sheet / leaf (Collage)** — a sheet is a binary tree of splits; leaves are cells that hold one item
+  or nothing. `photo-sheet.js` is the pure maths over that tree.
+- **History step** — a JSON snapshot of a workspace's `state()`; undo/redo re-applies snapshots.
+
+Saved vs runtime: `itemState()` writes items without `img`, `wrapCache`, `backdropCache` or
+`faceError`; restore keeps only the fields in `ITEM_FIELDS` (`savedItem()`), so a hand-edited or
+corrupt file cannot inject properties. Non-item preferences (composition guide, measurements, magnet,
+order id) live in `localStorage` through one `store()`.
+
+## 3. Owners (one module, one job)
+
+| Module | Owns | Must not |
+|---|---|---|
+| `config.js` | print/canvas/passport sizes, format ids, labels | touch the DOM |
+| `photo-editor.js` | item edit operations, `Stage` (interactive preview), smart placement, face request | know a page |
+| `placement.js` | source size, output mm, crop scale and centre (pure) | import the editor or the DOM |
+| `photo-render.js` | drawing an item, export, the render cache key, blurred backdrops | own page state |
+| `photo-sheet.js` | collage tree maths, passport sheet layout (pure) | touch the DOM |
+| `editor.js` | text/sticker editor and its controls | own a page |
+| `photo-controls.js` | page markup builders | wiring or state |
+| `photo-control-wiring.js` | adjusting sliders, guides, save buttons, format bars | build markup |
+| `photo-grid.js` | photo list rows, grid/single views, cached painting, tab strips | handle keys |
+| `photo-keys.js` | the one document key handler | hold page state |
+| `photo-ui.js` | barrel: the public `PhotoUI` shape pages and tests use | contain logic |
+| `restore.js` | saved state → items, for every workspace | know pages |
+| `app-state.js` | open order/workspace, stored-file URLs, serialisation, `store()` | draw |
+| `orders.js` | autosave scheduling, order lifecycle, pagehide beacon | know pages |
+| `history.js` | undo/redo snapshots; asks orders to save through `historyAutosaves` | import orders |
+| `workspaces.js` | registry pages register in | know a page |
+| `assets.js` | image/font/sticker loading, density filter, blank white photo | know a page |
+| `i18n.js`, `dom.js`, `icons.js`, `grid-nav.js` | translations, DOM helpers, Material Symbols, grid geometry | grow into pages |
+| `app/server.py` | HTTP routes, storage paths, cleanup, settings | own translations or vision |
+| `app/server_i18n.py` | catalogue merge and `tr()` | read paths on its own |
+| `app/media.py` | YuNet faces, rembg helper process | read paths on its own |
+
+Pages (`prints.js`, `canvas.js`, `passport.js`, `collage*.js`, `settings.js`) wire DOM at import and
+hold page state only. `main.js` is the single entry and the `window.ellashop` test handle.
+
+## 4. Hotkeys
+
+Implemented only in `photo-keys.js`; pages contribute behaviour through the `keys.register` contract
+(`item`, `stage`, `grid`, `changed`, `escape?`, `guides?`, `sheet?`, `panTarget?`).
+
+| Keys | Where | Action |
+|---|---|---|
+| ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Shift+Z, Ctrl+Y | app | Undo / redo (not inside fields) |
+| Tab | Prints, Canvas | Grid ↔ single view (only when no control has focus) |
+| Enter | a photo selected | Toggle edit lock (grid: edit this card) |
+| Escape | editing / single / collage single | Leave editing; back to grid / sheet |
+| ↑ ↓ ← → | browsing grid | Move selection by visual row/column |
+| ↑ ↓ ← → | browsing single | Previous / next photo |
+| `[` / PageUp, `]` / PageDown | single view | Previous / next photo |
+| ↑ ↓ ← → | editing | Pan crop 0.5 mm (Alt 0.1 mm) |
+| Shift+← / Shift+→ | editing | Tilt 0.5° (Alt 0.1°) |
+| `+` `=` / `-` `_` | editing | Zoom ±10% (Shift or Alt 2%) |
+| wheel (Shift = 5× slower) | editing | Zoom |
+| `O` | single view | Turn / flip the composition guide |
+| `1`…`9` | single view | Composition guide by picker order; same key clears |
+| `1` | grid, editing a card | Rule of thirds on that card |
+| `T` | single view | Add text; caret in its box with the placeholder selected |
+| `1`…`9` | text selected (also while typing) | Font by picker order |
+| Escape | overlay text box | Leave the box |
+| ↑ ↓ ← → / `+` `-` | text selected | Move 1 mm / resize 10% |
+| Delete / Backspace | text selected | Delete the overlay |
+| `N` | Prints | Add a blank white 20×30 sheet |
+
+## 5. Persistence and safety
+
+- Every JSON write goes through `write_state`: temp file plus `os.replace`, so a crash never leaves
+  half a file.
+- The order state read-modify-write and workspace saves take `ORDER_LOCK`, so a `pagehide` beacon
+  cannot race a normal autosave. Request bodies are capped (`MAX_BODY`).
+- Every order id, workspace tab and file name is validated; symlinked paths are refused.
+- Saved state carries `version: 1`; restoring validates fields instead of spreading the file.
+
+## 6. Tests are the contract
+
+- `tests/unit/*.test.mjs` — pure maths (placement, sheet, grid, render key, restore, saved state).
+- `tests/unit/test_server.py`, `tests/unit/test_media_i18n.py` — path safety, ids, writes, translations.
+- `tests/ui/*.json` — browser journeys driven by `tests/run_flow.mjs`; the order is listed in
+  `tests/ui_test.sh` because `1_load_tabs` seeds the photos that `10`–`13` read.
+- A new user-visible behaviour ships with a journey or unit test that would fail without it.

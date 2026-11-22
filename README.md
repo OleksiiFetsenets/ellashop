@@ -187,13 +187,14 @@ Where files live (Mac: `photos/` next to the app; Windows: `Documents\Ellashop`)
 - Stack: a small Python server (`app/server.py`, standard library + OpenCV, rembg/onnxruntime) and a
   plain JavaScript single-page UI shown in a native window by pywebview (`app/desktop.py`).
   `python3 app/server.py` runs it in the browser instead.
-- The UI scripts in `app/static/js/` load in this order (one shared scope): `config` → `render` →
-  `history` → `orders` → `ui` → `editor` → `tabs` → `settings` → `prints` → `canvas` → `passport` →
-  `collage` → `shortcuts` → `main`. Every file starts with a comment describing its role.
+- The UI is ES modules. `index.html` loads only `app/static/js/main.js`, which imports the rest in a
+  fixed order (pages wire their DOM at import). Owners, saved state and hotkeys are listed in
+  [`docs/DESIGN.md`](docs/DESIGN.md); every file starts with a comment describing its role.
 - Browser tests: `tests/ui_test.sh` (needs Node 22+ and Google Chrome). It starts a private copy of the
-  server on throw-away data (never your `photos/`), runs every journey in `tests/ui/` with
-  `tests/run_flow.mjs` and checks the exported collage is 10×15 cm at 300 DPI. `UI_TEST_PORT=8797`
-  picks another port; the script refuses to start when the port is already in use.
+  server on throw-away data (never your `photos/`), runs the unit tests (Node and Python), then every
+  journey in `tests/ui/` in the order listed in the script with `tests/run_flow.mjs`, and checks the
+  exported collage is 10×15 cm at 300 DPI. `UI_TEST_PORT=8797` picks another port; the script refuses
+  to start when the port is already in use.
 - Releases: bump `VERSION`, then `git tag vX.Y.Z && git push --tags`. GitHub Actions builds the
   Windows installer and the code-only update zip and attaches them to the release
   (`.github/workflows/windows-installer.yml`, details in `windows/README.md`).
