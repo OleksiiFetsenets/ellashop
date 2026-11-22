@@ -42,6 +42,13 @@ if node --test "tests/unit/*.test.mjs" > "$DATA/unit.log" 2>&1; then
 else
   status=1; grep -E '^ℹ (tests|pass|fail) |^✖' "$DATA/unit.log" | sed 's/^/   /'; echo "   log: $DATA/unit.log"
 fi
+# Server helpers (path safety, ids, state writes, translations) run the same way, without a browser.
+echo "== server unit tests"
+if "$PY" tests/unit/test_server.py > "$DATA/server_unit.log" 2>&1; then
+  echo "   passed ($(grep -E '^Ran [0-9]+ tests' "$DATA/server_unit.log" | tr '\n' ' '))"
+else
+  status=1; tail -20 "$DATA/server_unit.log" | sed 's/^/   /'; echo "   log: $DATA/server_unit.log"
+fi
 # Journeys share one data dir, so the order is part of the contract: 1_load_tabs seeds the photos that
 # 10-13 read, and 5_full_cleanup empties the app for the Collage journeys.
 FLOWS=(1_load_tabs 10_language_picker 11_grid_keys 12_composition_keys 13_white_sheet
