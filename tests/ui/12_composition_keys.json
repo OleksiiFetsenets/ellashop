@@ -1,0 +1,165 @@
+[
+ {
+  "op": "goto",
+  "url": "http://localhost:8799/"
+ },
+ {
+  "op": "waitFor",
+  "sel": "dialog.resume-dialog"
+ },
+ {
+  "op": "click",
+  "sel": "dialog.resume-dialog button[value=continue]"
+ },
+ {
+  "op": "sleep",
+  "ms": 1500
+ },
+ {
+  "op": "click",
+  "sel": "#prints-view-bar [data-view=single]"
+ },
+ {
+  "op": "sleep",
+  "ms": 300
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const p=ellashop.prints; p.sel=p.items[0]; return 'selected '+p.items.indexOf(p.sel)})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{document.activeElement?.blur(); return 'blurred'})()"
+ },
+ {
+  "op": "press",
+  "key": "2"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const s=ellashop.prints.preview; if(s.composition!=='golden') throw Error('2 picks the golden ratio: '+s.composition); if(document.querySelector('#prints-composition').value!=='golden') throw Error('picker shows the hotkey choice'); return 'digit ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "2"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const s=ellashop.prints.preview; if(s.composition!=='') throw Error('2 again clears the guide: '+s.composition); return 'toggle off ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "1"
+ },
+ {
+  "op": "press",
+  "key": "3"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const s=ellashop.prints.preview; if(s.composition!=='spiral') throw Error('a different digit switches the guide: '+s.composition); return 'switch ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "3"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{if(ellashop.prints.preview.composition!=='') throw Error('cleared before the grid check'); document.querySelector('#prints-view-bar [data-view=grid]').click(); return 'grid view'})()"
+ },
+ {
+  "op": "sleep",
+  "ms": 300
+ },
+ {
+  "op": "press",
+  "key": "2"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const s=ellashop.prints.preview; if(s.composition!=='') throw Error('digits do nothing in grid view: '+s.composition); return 'grid ignores digits ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "1"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const k=[...document.querySelectorAll('.photo-card canvas')].map(c=>c._renderKey||''); if(k.some(x=>x.includes('|thirds|'))) throw Error('1 does nothing while browsing'); return 'browsing ignores 1 ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "Enter"
+ },
+ {
+  "op": "press",
+  "key": "1"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const c=document.querySelector('.photo-card.editing canvas'); if(!c) throw Error('Enter starts editing the selected card'); if(!(c._renderKey||'').includes('|thirds|')) throw Error('1 draws rule of thirds on the edited card'); return 'grid thirds on ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "1"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const c=document.querySelector('.photo-card.editing canvas'); if((c._renderKey||'').includes('|thirds|')) throw Error('1 again removes the guide'); return 'grid thirds off ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "Escape"
+ },
+ {
+  "op": "press",
+  "key": "Tab"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{if(ellashop.prints.view!=='single') throw Error('Tab switches the grid to single view: '+ellashop.prints.view); return 'Tab to single ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "Tab"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{if(ellashop.prints.view!=='grid') throw Error('Tab returns to the grid: '+ellashop.prints.view); return 'Tab to grid ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "Tab"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{document.activeElement?.blur(); const p=ellashop.prints; window.__n=p.item.overlays?.length||0; return 'single again, overlays '+window.__n})()"
+ },
+ {
+  "op": "press",
+  "key": "t"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const e=ellashop.prints.preview.overlayEditor, o=e.selected(); if(!o || o.type!=='text') throw Error('T adds a text overlay'); if(o.font!=='Ella') throw Error('new text starts in the first font: '+o.font); return 'T ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "2"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(o.font!=='Mila') throw Error('2 picks the second font: '+o.font); if(ellashop.prints.preview.composition!=='') throw Error('font digits leave the composition guide alone'); return 'font 2 ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "6"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(o.font!=='Oleksii') throw Error('6 picks the sixth font: '+o.font); return 'font 6 ok'})()"
+ },
+ {
+  "op": "assertNoErrors"
+ }
+]

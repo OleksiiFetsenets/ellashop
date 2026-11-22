@@ -45,7 +45,7 @@ header button { white-space: nowrap; }
 /* Narrow windows: drop the "Order"/"Name" words (the fields keep their aria-label and placeholder). */
 @media (max-width: 1300px) { .order-control .label-text { display: none; } }
 .order-control { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.order-control input { width: clamp(80px, 9vw, 170px); padding: 7px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.order-control input { width: clamp(96px, 9vw, 170px); padding: 7px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .order-control select { max-width: clamp(100px, 13vw, 230px); min-width: 100px; padding: 7px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 #new-order, #delete-order { white-space: nowrap; }
 .density button[data-d] { width: 34px; padding: 6px 0; }
@@ -69,6 +69,16 @@ aside.left { border-inline-end: 1px solid var(--line); }
 aside.left .clear-all { display: block; margin-top: 24px; }
 aside.right { width: 340px; border-inline-start: 1px solid var(--line); }
 @media (max-width: 1200px) { aside { width: 240px; } aside.right { width: 300px; } }
+/* Narrow screens: panels stack above the stage instead of squeezing it to nothing. */
+@media (max-width: 860px) {
+  .view.active { flex-direction: column; overflow-y: auto; }
+  aside { width: auto; max-height: 45vh; border-inline: none; border-bottom: 1px solid var(--line); }
+  aside.right { width: auto; }
+  .stage { min-height: 45vh; padding: 12px; }
+  header { gap: 6px 8px; }
+  header nav { flex-wrap: wrap; }
+  .order-control { flex-wrap: wrap; }
+}
 aside h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 20px 0 8px; font-weight: 600; }
 aside h3:first-child { margin-top: 0; }
 [dir=rtl] aside h3 { text-transform: none; letter-spacing: 0; }
@@ -86,8 +96,8 @@ aside h3:first-child { margin-top: 0; }
 .view-count { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 42px; text-align: center; }
 /* Room on the scrolling edge: macOS overlay scrollbars are drawn on top of content, classic ones take a gutter. */
 .photo-grid { width: 100%; height: 100%; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding-inline-end: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; align-content: start; }
-.photo-card { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); padding: 10px; text-align: start; cursor: pointer; box-shadow: var(--shadow-card); transition: box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
-.photo-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.photo-card { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); padding: 10px; text-align: start; cursor: pointer; box-shadow: var(--shadow-card); transition: box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.photo-card:hover { border-color: var(--line-strong); }
 .photo-card .eye { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 1; padding: 2px 7px; font-size: 15px; background: var(--frost); border-radius: var(--r-xs); }
 .photo-card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow-card); }
 .photo-card.editing { box-shadow: 0 0 0 2px var(--accent), var(--shadow-card); }
@@ -111,8 +121,8 @@ button:disabled { opacity: .45; cursor: default; }
 .small-drop { padding: 12px 8px; margin-top: 8px; font-size: 13px; }
 
 .queue { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 2px; }
-.queue li { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: var(--r-sm); cursor: pointer; border: 1px solid transparent; transition: background var(--dur-fast) var(--ease); }
-.queue li:hover { background: var(--tint); }
+.queue li { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: var(--r-sm); cursor: pointer; border: 1px solid transparent; transition: border-color var(--dur-fast) var(--ease); }
+.queue li:hover { border-color: var(--line-strong); }
 .queue li.sel { border-color: var(--line-strong); background: var(--tint); box-shadow: inset 2px 0 0 var(--accent); }
 .queue img { width: 48px; height: 48px; object-fit: cover; border-radius: var(--r-xs); flex-shrink: 0; }
 .queue .meta { flex: 1; min-width: 0; }
@@ -160,8 +170,9 @@ details input { width: 100%; margin: 6px 0; padding: 6px; border: 1px solid var(
 .overlay-colors { display: flex; gap: 5px; margin: 5px 0; }
 .overlay-colors button { width: 28px; height: 28px; border-radius: 50%; padding: 0; }
 .overlay-colors button.on { outline: 2px solid var(--accent); outline-offset: 2px; }
-input[type=range] { accent-color: var(--accent); }
-input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+/* 24px hit area (WCAG 2.5.8); the drawn control keeps its size. */
+input[type=range] { accent-color: var(--accent); min-height: 24px; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); min-width: 24px; min-height: 24px; }
 input[type=text], input[type=number], select, textarea { border-radius: var(--r-xs); }
 .overlay-controls .row { flex-wrap: wrap; }
 .overlay-controls .row button { flex: 1; padding: 6px 3px; }

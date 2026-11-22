@@ -56,6 +56,8 @@ export function textAndStickers(root, state, refresh, preview) {
   // The selected overlay object of the current photo, or null.
   const selected = () => state.item?.overlays?.find(o => o.id === selectedId) || null;
   // Show the selected overlay's values in the controls (skipping a number box the user is typing in).
+  // Set a text overlay's font; fonts without a bold file lose their bold (one place for that rule).
+  function applyFont(o, font) { o.font = font; if (NO_BOLD.has(font)) o.bold = false; ensureFont(o.font, o.bold); }
   function sync() {
     if (state.item !== selectedItem) { selectedItem = state.item; selectedId = null; }
     const o = selected();
@@ -120,8 +122,8 @@ export function textAndStickers(root, state, refresh, preview) {
     // Typing \n or /n inserts a line break (for keyboards where Enter is awkward in the box).
     if (field === 'text') e.target.value = e.target.value.replace(/\\n|\/n/g, '\n');
     o[field] = ['size', 'rot', 'strokeWidth', 'letterSpacing'].includes(field) ? +e.target.value : field === 'bold' ? e.target.checked : e.target.value;
-    if (field === 'font' && NO_BOLD.has(o.font)) o.bold = false;
-    if (field === 'font' || field === 'bold') ensureFont(o.font, o.bold);
+    if (field === 'font') applyFont(o, o.font);
+    else if (field === 'bold') ensureFont(o.font, o.bold);
     sync(); changed(false);
   });
   root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-number]')) { e.preventDefault(); e.target.blur(); } });
@@ -241,5 +243,12 @@ export function textAndStickers(root, state, refresh, preview) {
   function cursor(e, item, pv) { const h = item && hit(e, item, pv); return h ? h.mode === 'move' ? 'move' : h.mode === 'resize' ? 'nwse-resize' : 'crosshair' : null; }
   function doubleClick(e, pv) { const h = state.item && hit(e, state.item, pv); if (h?.o.type === 'text') { select(h.o.id); root.querySelector('textarea').focus(); } }
   function clearGuides() { guides = null; preview.redraw(); }
-  return { sync, select, selected, changed, pointerDown, pointerMove, drawSelection, cursor, doubleClick, clearGuides };
+  // Keyboard helpers (PhotoUI.keys): add a text overlay, list the picker's fonts, set the selected text's font.
+  const addText = () => add('text');
+  const fontChoices = () => [...fontPicker.options].map(option => option.value);
+  function setFont(font) {
+    const o = selected(); if (!o || o.type !== 'text') return false;
+    applyFont(o, font); sync(); return true;
+  }
+  return { sync, select, selected, changed, pointerDown, pointerMove, drawSelection, cursor, doubleClick, clearGuides, addText, fontChoices, setFont };
 }

@@ -23,7 +23,7 @@
 import { applyStrings, t } from './i18n.js';
 import { $, setStatus } from './dom.js';
 import { PhotoEditor } from './photo-editor.js';
-import { setSeg } from './ui.js';
+import { drawComposition, setSeg } from './ui.js';
 import { PhotoRender } from './photo-render.js';
 import { assetVersion } from './assets.js';
 import { gridTarget } from './grid-nav.js';
@@ -206,7 +206,11 @@ export const PhotoUI = (() => {
     stageView.compositionTurn = +store.get('ellashop-composition-turn-' + key, '0');
     stageView.composition = select.value;
     const save = () => { store.set('ellashop-composition-' + key, select.value); store.set('ellashop-composition-turn-' + key, stageView.compositionTurn); };
-    select.addEventListener('change', () => { stageView.composition = select.value; stageView.draw(); save(); });
+    const setComposition = value => { select.value = value; stageView.composition = value; stageView.draw(); save(); };
+    stageView.setComposition = setComposition;
+    // Digit hotkeys follow the picker's order, without the empty "none" entry (1 = first guide).
+    stageView.compositionKeys = [...select.options].map(o => o.value).filter(Boolean);
+    select.addEventListener('change', () => setComposition(select.value));
     // compositionTurn counts quarter turns (0-3) of the guide.
     stageView.turnComposition = () => { stageView.compositionTurn = ((stageView.compositionTurn || 0) + 1) % 4; stageView.draw(); save(); };
     turn.addEventListener('click', stageView.turnComposition);
@@ -344,13 +348,15 @@ export const PhotoUI = (() => {
     const cards = new WeakMap();
     stageEl.classList.add('photo-stage');
     // Browsing (locked) vs editing the selected photo. Runtime only, never saved.
-    let editing = false, lastSel = null;
+    let editing = false, lastSel = null, thirds = false;
     function setEditing(on) {
       editing = !!on && !!state.sel;
       if (!editing) state.preview.overlayEditor?.select(null);
       update();
     }
     const toggleEditing = () => setEditing(!editing);
+    // Rule-of-thirds overlay on the card being edited (key 1); hidden whenever editing stops.
+    function toggleThirds() { if (editing) { thirds = !thirds; update(); } }
     // The stage follows this grid: browsing blocks drag/zoom there; a plain click toggles editing.
     state.preview.locked = () => !editing;
     state.preview.onActivate = toggleEditing;
@@ -382,7 +388,14 @@ export const PhotoUI = (() => {
     function paint(card, it) {
       // Thumbnails are drawn about 300 CSS px on the long side.
       const mm = sizeMM(it), scale = 300 * devicePixelRatio / Math.max(mm.w, mm.h);
-      paintCached(card.querySelector('canvas'), it, mm, Math.max(1, Math.round(mm.w * scale)), Math.max(1, Math.round(mm.h * scale)), render, kind);
+      const W = Math.max(1, Math.round(mm.w * scale)), H = Math.max(1, Math.round(mm.h * scale));
+      const canvas = card.querySelector('canvas');
+      const guide = thirds && editing && it === state.sel;
+      // The guide is part of the cache key, so toggling it repaints; on a cache hit the canvas already
+      // holds it, and drawing again would stack semi-transparent strokes.
+      if (paintCached(canvas, it, mm, W, H, render, kind + (guide ? '|thirds' : '')) && guide) {
+        drawComposition(canvas.getContext('2d'), state.preview.frontRect(it, W, H), 'thirds', 0);
+      }
     }
     function makeCard(it) {
       const card = document.createElement('div');
@@ -439,7 +452,7 @@ export const PhotoUI = (() => {
       }
     }
     return {
-      update, choose, step, cardCanvas, move, setEditing, toggleEditing,
+      update, choose, step, cardCanvas, move, setEditing, toggleEditing, toggleThirds,
       editing: () => editing, visible: () => !grid.hidden,
     };
   }
@@ -448,8 +461,11 @@ export const PhotoUI = (() => {
 
   // One key handler for every photo page. A page registers once; the handler acts for the page whose
   // active() is true. Keys: arrows pan 0.5 mm (Alt: 0.1 mm), Shift+←/→ tilt 0.5° (Alt: 0.1°), +/− zoom 10%
-  // (Shift or Alt: 2%; Shift+wheel also zooms 5× slower), O turns the composition guide, Escape / [ / ] / PageUp / PageDown switch view and photo.
-  // With a text overlay selected in single view, arrows, +/−, Delete and Escape act on the overlay instead.
+  // (Shift or Alt: 2%; Shift+wheel also zooms 5× slower), O turns the composition guide, digits 1-9 pick
+  // a guide in single view (the same digit again: none; in the grid, 1 toggles thirds on the edited card),
+  // Tab flips grid/single, T adds a text overlay, Escape / [ / ] / PageUp / PageDown switch view and photo.
+  // With a text overlay selected in single view, arrows, +/−, Delete and Escape act on the overlay instead,
+  // and digits 1-9 pick its font by the picker's order.
   //   register(name, {
   //     active()      the page's tab is showing
   //     item()        the selected photo, or null
@@ -466,7 +482,7 @@ export const PhotoUI = (() => {
     const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const anyField = e => e.target.closest?.('input, textarea, select, [contenteditable]');
     // Range and checkbox inputs keep the photo keys; other inputs and text areas keep their own.
-    const typing = e => e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox])');
+    const typing = e => !!e.target.closest?.('textarea, [contenteditable], input:not([type=range]):not([type=checkbox])');
     const current = () => [...pages.values()].find(p => p.active());
 
     // Overlay keys run first (capture) and stop the photo keys below.
@@ -483,6 +499,11 @@ export const PhotoUI = (() => {
         o.x = Math.max(0, Math.min(1, o.x + dir[0] * step / mm.w));
         o.y = Math.max(0, Math.min(1, o.y + dir[1] * step / mm.h));
       } else if (['+', '=', '-', '_'].includes(e.key)) o.size = Math.max(3, Math.min(80, o.size * (e.key === '+' || e.key === '=' ? 1.1 : .9)));
+      // Digits pick a font from the text picker's order while a text overlay is selected.
+      else if (/^[1-9]$/.test(e.key) && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && o.type === 'text') {
+        const font = editor.fontChoices?.()[+e.key - 1];
+        if (!font || !editor.setFont(font)) return;
+      }
       else if (e.key === 'Delete' || e.key === 'Backspace') { item.overlays = item.overlays.filter(x => x !== o); editor.select(null); }
       else if (e.key === 'Escape') editor.select(null);
       else return;
@@ -502,6 +523,20 @@ export const PhotoUI = (() => {
       // Escape leaves editing first; otherwise the page's own Escape runs (Collage single view, grid view).
       if (e.key === 'Escape' && !inDialog && grid?.editing()) { grid.setEditing(false); e.preventDefault(); return; }
       if (e.key === 'Escape' && page.escape) { if (page.escape()) e.preventDefault(); return; }
+      // Tab flips between grid and single view on pages that have both, unless a control has focus
+      // (then Tab keeps moving through the sidebar).
+      if (e.key === 'Tab' && grid && !inDialog && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey
+        && !anyField(e) && !e.target.closest?.('button, a, [role=button], summary')) {
+        if (page.item()) { grid.choose(grid.visible() ? 'single' : 'grid'); e.preventDefault(); }
+        return;
+      }
+      // T adds a text overlay; only in single view, where there is a stage to edit it on.
+      if (e.key.toLowerCase() === 't' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !anyField(e)) {
+        if (!grid?.visible() && page.item() && page.stage.overlayEditor?.addText) {
+          page.stage.overlayEditor.addText(); e.preventDefault();
+        }
+        return;
+      }
       const dir = ARROWS[e.key];
       const zoom = { '+': 1, '=': 1, '-': -1, '_': -1 }[e.key];
       if (dir || zoom) {
@@ -541,7 +576,22 @@ export const PhotoUI = (() => {
         if (page.stage.composition && (page.guides?.() ?? true)) { e.preventDefault(); page.stage.turnComposition(); }
         return;
       }
-      if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches?.('input[type=text], input[type=number], textarea, [contenteditable]')) return;
+      // Digits pick a composition guide by its place in the picker; the same digit again clears it.
+      // In single view only, where one photo fills the stage and the guide is visible.
+      if (/^[1-9]$/.test(e.key) && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && !anyField(e)) {
+        if (grid?.visible()) {
+          // Grid: only key 1, and only while the selected card is being edited; it shows rule of thirds.
+          if (e.key === '1' && grid.editing()) { grid.toggleThirds(); e.preventDefault(); }
+          return;
+        }
+        const values = page.stage.compositionKeys;
+        if (!values?.length || page.guides?.() === false) return;
+        const value = values[+e.key - 1]; if (!value) return;
+        page.stage.setComposition(page.stage.composition === value ? '' : value);
+        e.preventDefault();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return;
       if (!grid) return;
       if (e.key === 'Escape') grid.choose('grid');
       else if (e.key === ']' || e.key === 'PageDown') grid.step(1);
