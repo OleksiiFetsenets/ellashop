@@ -44,6 +44,8 @@ if os.environ.get("ELLASHOP_MODELS"):
 ORDER_ID = re.compile(r"\d{8}-\d{6}(?:-\d+)?\Z")
 # Held while creating orders/files and clearing workspaces so concurrent requests cannot interleave.
 ORDER_LOCK = threading.Lock()
+# Largest request body accepted: a photo upload or a state save, never more. Refuses a stray huge POST.
+MAX_BODY = 200 * 1024 * 1024
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"}
 BG_IDLE_SECONDS = 120  # helper process exits after this long without work, freeing ~2–5 GB
 FACE_MODEL = APP / "models" / "face_detection_yunet_2023mar.onnx"
@@ -870,7 +872,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     # Routes are tried in order: exact paths first, then pattern routes; unmatched requests end with 404.
     def do_POST(self):
         # Read the whole body first, so a reply sent without it never leaves bytes on a kept-alive connection.
-        self.body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if length > MAX_BODY:
+            return self.send_json({"error": tr('server_body_too_large')}, 413)
+        self.body = self.rfile.read(length)
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
 
@@ -951,9 +956,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     file = upload_file(path, query.get("name", ["photo.jpg"])[0], self.read_body())
                     return self.send_json({"file": file}, 201)
                 state = self.read_json()
-                if (path / "state.json").is_symlink():
-                    raise ValueError(tr('server_invalid_workspace_state'))
-                write_state(path, "state.json", state)
+                # Locked with the clear path above: a save racing a clear must not recreate the folder.
+                with ORDER_LOCK:
+                    if (path / "state.json").is_symlink():
+                        raise ValueError(tr('server_invalid_workspace_state'))
+                    write_state(path, "state.json", state)
                 return self.send_json(state)
             except (ValueError, json.JSONDecodeError) as e:
                 return self.order_error(e)
@@ -988,16 +995,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             ident, action = match.groups()
             try:
                 path = order_path(ident)
-                data = order_data(ident)
                 if action == "state":
                     body = self.read_json()
                     if not isinstance(body.get("name"), str) or not isinstance(body.get("state"), dict):
                         raise ValueError(tr('server_expected_name_state'))
-                    data["name"] = body["name"]
-                    data["state"] = body["state"]
-                    data["updated"] = datetime.now().astimezone().isoformat()
-                    write_order(path, data)
+                    # Read-modify-write under the lock: a pagehide beacon can race a normal save.
+                    with ORDER_LOCK:
+                        data = order_data(ident)
+                        data["name"] = body["name"]
+                        data["state"] = body["state"]
+                        data["updated"] = datetime.now().astimezone().isoformat()
+                        write_order(path, data)
                     return self.send_json(data | {"folder": order_summary(data)["folder"]})
+                data = order_data(ident)
                 if action == "files":
                     file = upload_file(path, query.get("name", ["photo.jpg"])[0], self.read_body())
                     return self.send_json({"file": file}, 201)

@@ -33,5 +33,6 @@
   "server_update_failed": "Update failed; previous code restored: %1$s",
   "server_window_title": "Ellashop",
   "server_days_integer_range": "Days must be an integer from %1$d to %2$d",
-  "server_hours_integer_range": "Hours must be an integer from %1$d to %2$d"
+  "server_hours_integer_range": "Hours must be an integer from %1$d to %2$d",
+  "server_body_too_large": "The request body is too large"
 }

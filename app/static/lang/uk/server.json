@@ -33,5 +33,6 @@
   "server_update_failed": "Не вдалося оновити; попередній код відновлено: %1$s",
   "server_window_title": "Ellashop",
   "server_days_integer_range": "Кількість днів має бути цілим числом від %1$d до %2$d",
-  "server_hours_integer_range": "Кількість годин має бути цілим числом від %1$d до %2$d"
+  "server_hours_integer_range": "Кількість годин має бути цілим числом від %1$d до %2$d",
+  "server_body_too_large": "Тіло запиту завелике"
 }

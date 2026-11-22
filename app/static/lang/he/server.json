@@ -33,5 +33,6 @@
   "server_update_failed": "העדכון נכשל; הקוד הקודם שוחזר: %1$s",
   "server_window_title": "Ellashop",
   "server_days_integer_range": "מספר הימים חייב להיות שלם בין %1$d ל־%2$d",
-  "server_hours_integer_range": "מספר השעות חייב להיות שלם בין %1$d ל־%2$d"
+  "server_hours_integer_range": "מספר השעות חייב להיות שלם בין %1$d ל־%2$d",
+  "server_body_too_large": "גוף הבקשה גדול מדי"
 }
