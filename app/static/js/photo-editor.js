@@ -22,57 +22,9 @@ import { t } from './i18n.js';
 import { PhotoRender } from './photo-render.js';
 import { drawComposition, drawMeasurements } from './ui.js';
 import { textAndStickers } from './editor.js';
+import { outMM, overlayFrame, placement, rotatedFace, srcDims } from './placement.js';
 
 export const PhotoEditor = (() => {
-  // ------------------------------------------------------------ coordinates
-
-  // Source size after the 90° rotation steps.
-  function srcDims(item) {
-    const { naturalWidth: w, naturalHeight: h } = item.img;
-    return item.rot % 180 ? { w: h, h: w } : { w, h };
-  }
-
-  // Output size in mm for an item (format + orientation).
-  function outMM(item) {
-    let { w, h } = item.fmt;
-    if (w !== h) {
-      let o = item.orient;
-      if (o === 'auto') { const d = srcDims(item); o = d.h >= d.w ? 'portrait' : 'landscape'; }
-      if (o === 'landscape') [w, h] = [h, w];
-    }
-    return { w, h };
-  }
-
-  // Frame for drawOverlays: the photo's rectangle plus mmToPx (canvas px per mm of output width).
-  function overlayFrame(item, front) {
-    return { ...front, mmToPx: front.w / outMM(item).w };
-  }
-
-  // Scale (output px per source px) and clamp the crop centre.
-  function placement(item, W, H) {
-    const d = srcDims(item);
-    const fit = item.mode === 'fit' || item.mode === 'blur';
-    const s = (fit ? Math.min(W / d.w, H / d.h) : Math.max(W / d.w, H / d.h) * item.zoom);
-    // cx/cy are the crop centre as fractions of the rotated source.
-    const vw = W / s / d.w, vh = H / s / d.h; // visible fraction of the source
-    // Keep the visible window inside the photo; if it is larger than the photo, centre it.
-    const clamp = (c, v) => (v >= 1 ? 0.5 : Math.min(1 - v / 2, Math.max(v / 2, c)));
-    if (fit) { item.cx = item.cy = 0.5; }
-    else if (item.free) { /* passport: may move past the photo edge; bg colour fills the gap */ }
-    else { item.cx = clamp(item.cx, vw); item.cy = clamp(item.cy, vh); }
-    return { s, d };
-  }
-
-  // Map a box in original-photo pixels into the rotated source used by the crop.
-  function rotatedFace(face, item) {
-    const w = item.img.naturalWidth, h = item.img.naturalHeight;
-    const { x, y, w: fw, h: fh } = face;
-    if (item.rot === 90) return { x: h - y - fh, y: x, w: fh, h: fw };
-    if (item.rot === 180) return { x: w - x - fw, y: h - y - fh, w: fw, h: fh };
-    if (item.rot === 270) return { x: y, y: w - x - fw, w: fh, h: fw };
-    return face;
-  }
-
   // ------------------------------------------------------------ item
 
   // Default edit state for a photo; `extra` overrides. Passport and measured custom formats start without an overlays list.

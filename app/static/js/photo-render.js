@@ -18,17 +18,13 @@
 //                                                 savePassport (linked cells, 'full' cut lines)
 //   PhotoRender.exportAll                       ← prints.js #save-all, canvas.js / passport.js save-all loops
 
-import { PhotoEditor } from './photo-editor.js';
 import { OVERLAY_FONTS, ensureFont, fontReady, fontStack, fontWeight, readyOverlays, stickerImage } from './assets.js';
 import { DPI, mm2px } from './config.js';
 import { t } from './i18n.js';
 import { PhotoSheet } from './photo-sheet.js';
+import { outMM, placement, srcDims } from './placement.js';
 
 export const PhotoRender = (() => {
-  // photo-editor.js and this file import each other; resolve at call time so load order does not matter.
-  const srcDims = (...a) => PhotoEditor.srcDims(...a), outMM = (...a) => PhotoEditor.outMM(...a),
-    placement = (...a) => PhotoEditor.placement(...a);
-
   // One list of what changes the photo's pixels, so a new editable field cannot be added to one cache
   // and forgotten in another. Callers add their own parts (size, page name) through `extra`; overlays
   // and loaded assets are appended by the preview cache that draws them.

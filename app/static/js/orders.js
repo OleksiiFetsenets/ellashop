@@ -6,11 +6,13 @@
 // `tab` defaults to the visible tab.
 
 import { Workspaces } from './workspaces.js';
-import { recordHistory, resetHistory } from './history.js';
+import { historyAutosaves, recordHistory, resetHistory } from './history.js';
 import { orderInput, orderName, orderPicker, orderRequest, orderState, orderUrl, rememberOrder, workspaceUrl, workspaces } from './app-state.js';
 import { t } from './i18n.js';
 import { loadImage } from './assets.js';
 import { $ } from './dom.js';
+historyAutosaves(queueSave);   // after undo/redo, history.js saves the restored tab through this module
+
 export function queueSave(tab = Workspaces.active().id) {
   recordHistory(tab);
   if (!Workspaces.get(tab).order) {

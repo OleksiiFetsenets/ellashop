@@ -11,8 +11,10 @@
 import { Workspaces } from './workspaces.js';
 import { orderState, orderUrl, workspaceUrl, workspaces } from './app-state.js';
 import { loadImage } from './assets.js';
-import { queueSave } from './orders.js';
 import { $ } from './dom.js';
+// orders.js schedules the saves and hands its autosave in here, so history does not import orders back.
+let autosave = () => {};
+export function historyAutosaves(save) { autosave = save; }
 const HISTORY_LIMIT = 60;
 // past/future hold JSON snapshots, current the latest recorded one, timer the pending debounce;
 // `restoring` (set during applySnapshot) pauses recording. One entry per workspace, created on first use.
@@ -72,7 +74,7 @@ async function applySnapshot(tab, json) {
   } finally {
     h.current = snapshot(tab);  // re-serialize from the rebuilt tab so the next change compares cleanly
     h.restoring = false;
-    queueSave(tab);              // autosave the restored state
+    autosave(tab);               // autosave the restored state
     clearTimeout(h.timer); h.timer = 0;
     updateUndoButtons();
   }
