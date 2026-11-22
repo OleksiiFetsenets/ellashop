@@ -12,15 +12,22 @@ import { drawComposition } from './ui.js';
 
 // ------------------------------------------------------------ photo list and grid
 
+// One row of a photo list: thumbnail, name, label, remove button. Shared by the Prints/Canvas queue and
+// the Collage photo pool, which only add their own click and drag behaviour.
+export function queueRow({ src, name, fmt, removeTitle, selected = false, used = false }) {
+  const li = document.createElement('li');
+  li.className = `${selected ? 'sel' : ''}${used ? ' used' : ''}`.trim();
+  li.innerHTML = `<img src="${src}"><div class="meta"><div class="name"></div><div class="fmt"></div></div><button class="del" title="${removeTitle}">${icon('close')}</button>`;
+  li.querySelector('.name').textContent = name;
+  li.querySelector('.fmt').textContent = fmt;
+  return li;
+}
+
 // Left-side photo list: thumbnail, name, label, remove button.
 export function renderQueue(state, q, refresh, label) {
   q.innerHTML = '';
   state.items.forEach(it => {
-    const li = document.createElement('li');
-    li.className = it === state.sel ? 'sel' : '';
-    li.innerHTML = `<img src="${it.img.src}"><div class="meta"><div class="name"></div><div class="fmt"></div></div><button class="del" title="${t('prints_remove')}">${icon('close')}</button>`;
-    li.querySelector('.name').textContent = it.name;
-    li.querySelector('.fmt').textContent = label(it);
+    const li = queueRow({ src: it.img.src, name: it.name, fmt: label(it), removeTitle: t('prints_remove'), selected: it === state.sel });
     li.addEventListener('click', e => {
       if (e.target.closest('.del')) {
         state.items = state.items.filter(x => x !== it);

@@ -5,6 +5,7 @@
 import { t } from './i18n.js';
 import { NO_BOLD, OVERLAY_FONTS, STICKERS, ensureFont, localFontsReady, stickerImage } from './assets.js';
 import { PhotoEditor } from './photo-editor.js';
+import { store } from './app-state.js';
 import { PhotoRender } from './photo-render.js';
 import { icon } from './icons.js';
 let nextOverlayId = 1;
@@ -52,7 +53,7 @@ export function textAndStickers(root, state, refresh, preview) {
   // guides holds the snap lines to draw while an overlay is being dragged.
   let selectedId = null, selectedItem = null, guides = null;
   let magnet = true;
-  try { magnet = localStorage.getItem('ellashop-magnet') !== 'off'; } catch (_) { /* Storage may be unavailable. */ }
+  magnet = store.get('ellashop-magnet', 'on') !== 'off';
   root.querySelector('[data-magnet]').checked = magnet;
   // The selected overlay object of the current photo, or null.
   const selected = () => state.item?.overlays?.find(o => o.id === selectedId) || null;
@@ -118,7 +119,7 @@ export function textAndStickers(root, state, refresh, preview) {
     }
   });
   root.addEventListener('input', e => {
-    if (e.target.matches('[data-magnet]')) { magnet = e.target.checked; guides = null; try { localStorage.setItem('ellashop-magnet', magnet ? 'on' : 'off'); } catch (_) {} preview.redraw(); return; }
+    if (e.target.matches('[data-magnet]')) { magnet = e.target.checked; guides = null; store.set('ellashop-magnet', magnet ? 'on' : 'off'); preview.redraw(); return; }
     const field = e.target.dataset.field, o = selected(); if (!field || !o) return;
     // Typing \n or /n inserts a line break (for keyboards where Enter is awkward in the box).
     if (field === 'text') e.target.value = e.target.value.replace(/\\n|\/n/g, '\n');

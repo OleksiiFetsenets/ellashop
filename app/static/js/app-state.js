@@ -24,8 +24,13 @@ const dateFolder = id => `${id.slice(0, 4)}-${id.slice(4, 6)}-${id.slice(6, 8)}_
 export const orderName = () => orderInput.value || (orderState.current ? dateFolder(orderState.current.id) : '');
 export const orderUrl = (id, file) => `/orders/${encodeURIComponent(id)}/files/${encodeURIComponent(file)}`;
 export const workspaceUrl = (tab, file) => `/workspace/${tab}/files/${encodeURIComponent(file)}`;
-export const rememberOrder = id => { try { localStorage.setItem('ellashop-order-id', id); } catch (_) { /* storage may be unavailable */ } };
-export const lastOrder = () => { try { return localStorage.getItem('ellashop-order-id'); } catch (_) { return null; } };
+// Browser storage that never throws (private mode, blocked storage): one owner for every preference.
+export const store = {
+  get(key, fallback = '') { try { return localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* storage may be unavailable */ } },
+};
+export const rememberOrder = id => store.set('ellashop-order-id', id);
+export const lastOrder = () => store.get('ellashop-order-id', null);
 
 // fetch + JSON; throws the server's error message on a non-2xx response.
 export async function orderRequest(url, options) {

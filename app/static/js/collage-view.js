@@ -36,14 +36,11 @@ export function collageSelect(leaf) {
 export function renderCollagePool() {
   const list = $('#collage-queue'), usage = collageUsageCounts(); list.replaceChildren();
   collage.photos.forEach((photo, index) => {
-    const used = usage.get(photo.file) || 0, li = document.createElement('li');
-    li.className = `${photo === collagePhotoForItem(collage.sel?.item) ? 'sel' : ''}${used ? ' used' : ''}`.trim();
+    const used = usage.get(photo.file) || 0;
+    const li = PhotoUI.queueRow({ src: photo.img.src, name: photo.name, removeTitle: t('collage_remove'),
+      selected: photo === collagePhotoForItem(collage.sel?.item), used: !!used,
+      fmt: used ? t('collage_used', used) : t('collage_unused') });
     li.draggable = true;
-    li.innerHTML = `<img><div class="meta"><div class="name"></div><div class="fmt"></div></div><button class="del">${icon('close')}</button>`;
-    li.querySelector('.del').title = t('collage_remove');
-    li.querySelector('img').src = photo.img.src;
-    li.querySelector('.name').textContent = photo.name;
-    li.querySelector('.fmt').textContent = used ? t('collage_used', used) : t('collage_unused');
     li.addEventListener('click', e => {
       if (e.target.closest('.del')) {
         for (const sheet of collage.sheets) for (const rect of cellRects(sheet))

@@ -11,7 +11,8 @@ import { baseName, densityControl, densityLabel, loadImage } from './assets.js';
 import { PhotoEditor } from './photo-editor.js';
 import { PhotoRender } from './photo-render.js';
 import { queueSave } from './orders.js';
-import { itemState, savedItem, storedSource, uploadPhoto, workspaces } from './app-state.js';
+import { itemState, storedSource, uploadPhoto, workspaces } from './app-state.js';
+import { restoreItems } from './restore.js';
 import { wireDrop, wireSeg } from './ui.js';
 import { pickIncoming } from './ui.js';
 import { Workspaces } from './workspaces.js';
@@ -112,7 +113,7 @@ canvasPrints.preview = new PhotoEditor.Stage($('#canvas-canvas'), $('#canvas-sta
 PhotoEditor.attachOverlays($('#canvas-overlays'), canvasPrints, refreshCanvas, canvasPrints.preview);
 PhotoUI.wireGuides('canvas', canvasPrints.preview);
 
-$('#canvas-formats').innerHTML = CANVAS_FORMATS.map(f => `<button data-id="${f.id}">${fmtLabel(f)}</button>`).join('');
+const syncCanvasFormats = PhotoUI.formatBar('#canvas-formats', CANVAS_FORMATS, b => canvasSetting('fmt', formatById(CANVAS_FORMATS, b.dataset.id)));
 
 const syncCanvasCustom = customSizeControl('#canvas-formats', CANVAS_FORMATS, [10, 200, 10, 200], () => canvasPrints.item?.fmt, fmt => canvasSetting('fmt', fmt), '#canvas-status');
 
@@ -121,7 +122,7 @@ function syncCanvasControls() {
   const it = canvasPrints.item;
   canvasPrints.preview.overlayEditor.sync();
   syncCanvasDensity();
-  $$('#canvas-formats button[data-id]').forEach(b => b.classList.toggle('on', !!it && b.dataset.id === it.fmt.id));
+  syncCanvasFormats(it?.fmt);
   syncCanvasCustom(it?.fmt);
   PhotoUI.syncAdjust('canvas', it);
   if (it) { $('#canvas-wrap').value = it.wrap; $('#canvas-marks').checked = it.marks; }
@@ -174,9 +175,6 @@ function canvasSetting(key, value) {
   it[key] = value; canvasPrints.last[key] = value; refreshCanvas();
 }
 
-$('#canvas-formats').addEventListener('click', e => {
-  const b = e.target.closest('button[data-id]'); if (b) canvasSetting('fmt', formatById(CANVAS_FORMATS, b.dataset.id));
-});
 wireSeg($('#canvas-orient'), v => canvasSetting('orient', v));
 wireSeg($('#canvas-blur'), v => canvasSetting('blur', v));
 $('#canvas-wrap').addEventListener('change', e => {
@@ -227,16 +225,8 @@ async function addRendered({ name, fmt, orient, render }) {
 
 // Rebuild the photos from saved state (see restorePrints for 'disk' and 'undo').
 async function restoreCanvas(state, { imageFor, source }) {
-  const items = [];
-  for (const saved of state.items || []) {
-    if (!saved.file) continue;
-    try {
-      items.push(PhotoEditor.newItem(await imageFor(saved.file), saved.name || saved.file, { ...savedItem(saved), fmt: formatById(CANVAS_FORMATS, saved.fmt) }));
-    } catch (e) {
-      if (source !== 'disk') throw e;
-      setStatus($('#canvas-status'), `${saved.name}: ${e.message}`, true);
-    }
-  }
+  const items = await restoreItems(state, { imageFor, source, formats: CANVAS_FORMATS,
+    onError: (saved, e) => setStatus($('#canvas-status'), `${saved.name}: ${e.message}`, true) });
   canvasPrints.items = items; canvasPrints.sel = items[state.sel] || items[0] || null; canvasPrints.view = state.view;
   refreshCanvas();
 }

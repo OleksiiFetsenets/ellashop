@@ -8,14 +8,14 @@ import { queueSave } from './orders.js';
 import { PhotoEditor } from './photo-editor.js';
 import { PhotoSheet } from './photo-sheet.js';
 import { loadImage } from './assets.js';
-import { storedSource, workspaceUrl } from './app-state.js';
+import { store, storedSource, workspaceUrl } from './app-state.js';
 
 export const collage ={ photos: [], sheets: [], active: 0, sel: null, view: 'sheet' };
 
 let nextCollageSheetId = 1;
 // The divider magnet: whether it snaps, and the guide line shown while a divider is dragged.
 export const collageMagnet = { on: true, guide: null };
-try { collageMagnet.on = localStorage.getItem('ellashop-collage-magnet') !== 'off'; } catch (_) { /* Storage may be unavailable. */ }
+collageMagnet.on = store.get('ellashop-collage-magnet', 'on') !== 'off';
 export const collageCells = new WeakMap();
 // Set by collage.js: redraws the whole page after a change.
 export const collageHooks = { refresh() {} };

@@ -20,7 +20,8 @@ import { PhotoUI } from './photo-ui.js';
 import { PhotoRender } from './photo-render.js';
 import { baseName, densityControl, loadImage } from './assets.js';
 import { setSeg, wireDrop, wireSeg } from './ui.js';
-import { itemState, savedItem as itemFields, uploadPhoto, workspaceUrl, workspaces } from './app-state.js';
+import { itemState, uploadPhoto, workspaceUrl, workspaces } from './app-state.js';
+import { restoreItem } from './restore.js';
 import { AppConfig } from './app-config.js';
 import { Workspaces } from './workspaces.js';
 
@@ -321,10 +322,10 @@ PhotoUI.wireGuides('pp', pp.preview, 'passport');
 async function restorePassport(state, { imageFor, source }) {
   const jobs = [];
   for (const saved of state.jobs || []) {
-    const size = formatById(PASSPORT, saved.size), file = saved.cutFile || saved.file, savedItem = saved.item || {};
+    const size = formatById(PASSPORT, saved.size), file = saved.cutFile || saved.file, fields = saved.item || {};
     if (!file) continue;
     try {
-      const item = PhotoEditor.newItem(await imageFor(file), savedItem.name || file, { ...itemFields(savedItem), fmt: formatById(PASSPORT, savedItem.fmt) });
+      const item = await restoreItem({ ...fields, file }, { imageFor, source, formats: PASSPORT });
       jobs.push({ id: nextJobId++, file: saved.file, cutFile: saved.cutFile, name: saved.name, error: '', size,
         right: saved.right ?? PhotoSheet.passportOffsets(size).right, down: saved.down ?? PhotoSheet.passportOffsets(size).down,
         status: saved.status === 'done' ? 'done' : 'new', face: saved.face, item });

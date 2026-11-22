@@ -6,12 +6,17 @@ import { $, setStatus } from './dom.js';
 import { PhotoEditor } from './photo-editor.js';
 import { drawComposition, setSeg } from './ui.js';
 import { PhotoRender } from './photo-render.js';
+import { store } from './app-state.js';
+import { fmtLabel } from './config.js';
 
-// localStorage wrapper that never throws (private mode, blocked storage).
-export const store = {
-  get(key, fallback = '') { try { return localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; } },
-  set(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* storage may be unavailable */ } },
-};
+// A page's format buttons: build them from the list, call onPick(button) on a click, and return sync(fmt)
+// to mark the active one. Prints and Canvas differ only in what onPick changes.
+export function formatBar(selector, list, onPick) {
+  const bar = $(selector);
+  bar.innerHTML = list.map(f => `<button data-id="${f.id}">${fmtLabel(f)}</button>`).join('');
+  bar.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) onPick(b); });
+  return fmt => bar.querySelectorAll('button[data-id]').forEach(b => b.classList.toggle('on', !!fmt && b.dataset.id === fmt.id));
+}
 
 // ------------------------------------------------------------ wiring
 

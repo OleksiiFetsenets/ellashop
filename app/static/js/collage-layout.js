@@ -9,6 +9,7 @@ import { COLLAGE_PAPERS, FORMATS, customSizeControl, fmtLabel, formatById } from
 import { t } from './i18n.js';
 import { densityControl } from './assets.js';
 import { setSeg, wireSeg } from './ui.js';
+import { store } from './app-state.js';
 import {
   collage, collageChanged, collageMagnet, collageRefresh, collageReflow, collageReplaceRoot, collageSetCellFormats, collageSheet,
 } from './collage-model.js';
@@ -181,7 +182,7 @@ $('#collage-equalize').addEventListener('click', () => {
 });
 $('#collage-magnet').addEventListener('change', e => {
   collageMagnet.on = e.currentTarget.checked; collageMagnet.guide = null;
-  try { localStorage.setItem('ellashop-collage-magnet', collageMagnet.on ? 'on' : 'off'); } catch (_) { /* Storage may be unavailable. */ }
+  store.set('ellashop-collage-magnet', collageMagnet.on ? 'on' : 'off');
   collageRefresh();
 });
 

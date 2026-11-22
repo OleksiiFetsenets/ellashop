@@ -8,7 +8,8 @@ import { $, $$, setStatus } from './dom.js';
 import { PhotoUI } from './photo-ui.js';
 import { AppConfig } from './app-config.js';
 import { PhotoEditor } from './photo-editor.js';
-import { itemState, orderName, orderState, savedItem, storedSource } from './app-state.js';
+import { itemState, orderName, orderState, storedSource } from './app-state.js';
+import { restoreItems } from './restore.js';
 import { queueSave, updateOrderPicker } from './orders.js';
 import { PhotoRender } from './photo-render.js';
 import { baseName, densityControl, densityLabel, loadImage, whitePhoto } from './assets.js';
@@ -85,7 +86,7 @@ prints.preview = new PhotoEditor.Stage($('#prints-canvas'), $('#prints-stage'), 
 PhotoEditor.attachOverlays($('#prints-overlays'), prints, refreshPrints, prints.preview);
 PhotoUI.wireGuides('prints', prints.preview);
 
-$('#formats').innerHTML = FORMATS.map(f => `<button data-id="${f.id}">${fmtLabel(f)}</button>`).join('');
+const syncFormats = PhotoUI.formatBar('#formats', FORMATS, b => setPrintFormat(formatById(FORMATS, b.dataset.id)));
 
 const syncPrintCustom = customSizeControl('#formats', FORMATS, [2, 100, 2, 100], () => prints.item?.fmt, setPrintFormat, '#prints-status');
 
@@ -94,7 +95,7 @@ function syncPrintControls() {
   const it = prints.item;
   prints.preview.overlayEditor.sync();
   syncPrintsDensity();
-  $$('#formats button[data-id]').forEach(b => b.classList.toggle('on', !!it && b.dataset.id === it.fmt.id));
+  syncFormats(it?.fmt);
   syncPrintCustom(it?.fmt);
   PhotoUI.syncAdjust('prints', it);
   $('#prints-hint').textContent = it
@@ -172,9 +173,6 @@ function setPrintFormat(fmt) {
   if (it.auto) autoPlace(it);
   refreshPrints();
 }
-$('#formats').addEventListener('click', e => {
-  const b = e.target.closest('button[data-id]'); if (b) setPrintFormat(formatById(FORMATS, b.dataset.id));
-});
 wireSeg($('#prints-orient'), v => { const it = prints.item; if (it) { it.orient = v; if (it.auto) autoPlace(it); refreshPrints(); } });
 wireSeg($('#prints-mode'), v => { const it = prints.item; if (it) { PhotoEditor.setMode(it, v); refreshPrints(); } });
 wireSeg($('#prints-blur'), v => { const it = prints.item; if (it) { it.blur = v; refreshPrints(); } });
@@ -203,16 +201,8 @@ PhotoUI.wireSave('prints', {
 // Rebuild the photos from saved state. A saved photo that fails to load is reported and skipped when opening
 // a saved order ('disk'); an undo step ('undo') throws instead.
 async function restorePrints(state, { imageFor, source }) {
-  const items = [];
-  for (const saved of state.items || []) {
-    if (!saved.file) continue;
-    try {
-      items.push(PhotoEditor.newItem(await imageFor(saved.file), saved.name || saved.file, { ...savedItem(saved), fmt: formatById(FORMATS, saved.fmt) }));
-    } catch (e) {
-      if (source !== 'disk') throw e;
-      setStatus($('#prints-status'), `${saved.name}: ${e.message}`, true);
-    }
-  }
+  const items = await restoreItems(state, { imageFor, source, formats: FORMATS,
+    onError: (saved, e) => setStatus($('#prints-status'), `${saved.name}: ${e.message}`, true) });
   prints.items = items; prints.sel = items[state.sel] || items[0] || null; prints.view = state.view;
   refreshPrints();
   if (facesAvailable()) {  // detections that were still running get re-queued

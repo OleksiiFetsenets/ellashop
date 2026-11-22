@@ -30,7 +30,8 @@ import { PhotoEditor } from './photo-editor.js';
 import { PhotoRender } from './photo-render.js';
 import { wireDrop, wireSeg } from './ui.js';
 import { pickIncoming } from './ui.js';
-import { itemState, savedItem } from './app-state.js';
+import { itemState } from './app-state.js';
+import { restoreItem } from './restore.js';
 import { Workspaces } from './workspaces.js';
 import {
   addCollage, cellRects, collage, collageChanged, collageDefaultSheet, collageFilledLeaves, collageHooks, collageSavedId,
@@ -178,10 +179,7 @@ function collageState() {
 async function collageTreeFromState(saved, imageFor) {
   if (!saved || saved.leaf) {
     const leaf = PhotoSheet.leaf();
-    if (saved?.item?.file) {
-      const img = await imageFor(saved.item.file);
-      leaf.item = PhotoEditor.newItem(img, saved.item.name || saved.item.file, { ...savedItem(saved.item), file: saved.item.file, fmt: formatById(COLLAGE_PAPERS, saved.item.fmt) });
-    }
+    if (saved?.item?.file) leaf.item = await restoreItem(saved.item, { imageFor, formats: COLLAGE_PAPERS, source: 'undo' });
     return leaf;
   }
   const safe = PhotoSheet.normalizeTree(saved);
