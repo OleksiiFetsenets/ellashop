@@ -144,7 +144,7 @@ export const PhotoEditor = (() => {
   // ------------------------------------------------------------ smart placement (faces)
 
   // Always crop to fill, keeping every head in with a little room above and letting
-  // legs/hands go off the edges. Blurred border only when the faces can't fit.
+  // legs/hands go off the edges. White borders (fit) only when the faces can't fit.
   function smartPlace(item, sizeMM = outMM) {
     const mm = sizeMM(item), W = mm.w, H = mm.h, d = srcDims(item);
     const s = Math.max(W / d.w, H / d.h);
@@ -159,7 +159,8 @@ export const PhotoEditor = (() => {
       const top = Math.max(0, Math.min(...faces.map(f => f.y - .6 * f.h)));
       const bottom = Math.min(d.h, Math.max(...faces.map(f => f.y + 1.4 * f.h)));
       if (right - left > windowW || bottom - top > windowH) {
-        item.mode = 'blur'; item.auto = "blur: faces don't fit";
+        // Whole head on white borders rather than a blurred fill: blur stays a manual choice.
+        item.mode = 'fit'; item.auto = "fit: faces don't fit";
       } else {
         item.auto = 'faces';
         item.cx = (left + right) / 2 / d.w;

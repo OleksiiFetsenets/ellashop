@@ -10,7 +10,7 @@
   "prints_faces_pending": " · פנים: …",
   "prints_faces_count": " · פנים: %1$d",
   "prints_auto_detail": " · %1$s",
-  "prints_auto_blur": "טשטוש: הפנים אינן נכנסות",
+  "prints_auto_fit": "התאמה: הפנים אינן נכנסות",
   "prints_auto_faces": "פנים",
   "prints_auto_centre": "מרכז",
   "prints_open_single_view": "פתח בתצוגת יחיד",
@@ -18,5 +18,8 @@
   "prints_saving": "שומר…",
   "prints_saved_file": "נשמר: %1$s",
   "prints_saving_count": "שומר %1$d / %2$d…",
-  "prints_saved_photos": "נשמרו %1$d תמונות בתיקיית Exported/%2$s"
+  "prints_saved_photos": "נשמרו %1$d תמונות בתיקיית Exported/%2$s",
+  "prints_white_sheet": "דף לבן",
+  "prints_white_sheet_name": "דף לבן 20×30",
+  "prints_white_sheet_key_n": "דף לבן (מקש N)"
 }

@@ -10,7 +10,7 @@
   "prints_faces_pending": " · faces: …",
   "prints_faces_count": " · faces: %1$d",
   "prints_auto_detail": " · %1$s",
-  "prints_auto_blur": "blur: faces don't fit",
+  "prints_auto_fit": "fit: faces don't fit",
   "prints_auto_faces": "faces",
   "prints_auto_centre": "centre",
   "prints_open_single_view": "Open in single view",
@@ -18,5 +18,8 @@
   "prints_saving": "Saving…",
   "prints_saved_file": "Saved: %1$s",
   "prints_saving_count": "Saving %1$d / %2$d…",
-  "prints_saved_photos": "Saved %1$d photos to Exported/%2$s"
+  "prints_saved_photos": "Saved %1$d photos to Exported/%2$s",
+  "prints_white_sheet": "White sheet",
+  "prints_white_sheet_name": "White sheet 20×30",
+  "prints_white_sheet_key_n": "White sheet (key N)"
 }

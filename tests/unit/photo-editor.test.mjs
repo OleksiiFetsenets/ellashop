@@ -111,11 +111,11 @@ test('smartPlace with one face: head box + headroom', () => {
   close(it.cy, .502); close(it.cx, .5);
 });
 
-test('smartPlace: faces too big for the frame -> blur mode, centred', () => {
-  // face h 800: head box = 2*800 = 1600 > window 1333.33
+test('smartPlace: faces too big for the frame -> white borders (fit), centred', () => {
+  // face h 800: head box = 2*800 = 1600 > window 1333.33; blur is left to the operator.
   const it = item(2000, 2000, { faces: [{ x: 500, y: 600, w: 300, h: 800 }] });
   E.smartPlace(it, frame);
-  assert.equal(it.mode, 'blur'); assert.match(it.auto, /^blur/);
+  assert.equal(it.mode, 'fit'); assert.match(it.auto, /^fit/);
   assert.deepEqual([it.cx, it.cy], [.5, .5]);
 });
 

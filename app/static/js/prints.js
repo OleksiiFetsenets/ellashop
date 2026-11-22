@@ -11,7 +11,7 @@ import { PhotoEditor } from './photo-editor.js';
 import { itemState, orderName, orderState, storedSource } from './app-state.js';
 import { queueSave, updateOrderPicker } from './orders.js';
 import { PhotoRender } from './photo-render.js';
-import { baseName, densityControl, densityLabel, loadImage } from './assets.js';
+import { baseName, densityControl, densityLabel, loadImage, whitePhoto } from './assets.js';
 import { t } from './i18n.js';
 import { wireDrop, wireSeg } from './ui.js';
 import { pickIncoming } from './ui.js';
@@ -104,7 +104,7 @@ function syncPrintControls() {
 
 // Queue caption: format, mode, face count and the reason for automatic placement.
 function printLabel(it) {
-  return t('prints_label', fmtLabel(it.fmt), t(it.mode === 'blur' ? 'prints_blur' : it.mode === 'fit' ? 'prints_fit' : 'prints_crop')) + (it.faces === null ? t('prints_faces_pending') : it.faces ? t('prints_faces_count', it.faces.length) : '') + (it.auto ? t('prints_auto_detail', ({ 'blur: faces don\'t fit': t('prints_auto_blur'), faces: t('prints_auto_faces'), centre: t('prints_auto_centre') })[it.auto] || it.auto) : '') + densityLabel(it);
+  return t('prints_label', fmtLabel(it.fmt), t(it.mode === 'blur' ? 'prints_blur' : it.mode === 'fit' ? 'prints_fit' : 'prints_crop')) + (it.faces === null ? t('prints_faces_pending') : it.faces ? t('prints_faces_count', it.faces.length) : '') + (it.auto ? t('prints_auto_detail', ({ "fit: faces don't fit": t('prints_auto_fit'), faces: t('prints_auto_faces'), centre: t('prints_auto_centre') })[it.auto] || it.auto) : '') + densityLabel(it);
 }
 
 const printsGrid = PhotoUI.photoGrid(prints, $('#prints-stage'), $('#prints-grid'), $('#prints-view-bar'),
@@ -113,7 +113,24 @@ const printsGrid = PhotoUI.photoGrid(prints, $('#prints-stage'), $('#prints-grid
 PhotoUI.keys.register('prints', {
   active: () => $('#prints').classList.contains('active'),
   item: () => prints.item, stage: prints.preview, grid: printsGrid, changed: refreshPrints,
+  sheet: () => addWhiteSheet(),
 });
+
+// A blank white print (20×30 cm): stored like any photo, so formats, text and export work unchanged.
+// `faces: undefined` means "no detection wanted" — not null, which the restore path would re-queue.
+async function addWhiteSheet() {
+  await AppConfig.ready;
+  const id = orderState.current?.id, epoch = orderState.epoch;
+  try {
+    const { src, file } = await storedSource(await whitePhoto(), id);
+    const img = await loadImage(src);
+    if (epoch !== orderState.epoch) return;
+    const it = PhotoEditor.newItem(img, t('prints_white_sheet_name'), {
+      fmt: formatById(FORMATS, '20x30'), blur: 'motion', strength: 50, file, auto: '' });
+    prints.items.push(it); prints.sel = it;
+    refreshPrints();
+  } catch (e) { setStatus($('#prints-status'), e.message, true); }
+}
 
 function refreshPrints() {
   PhotoUI.renderQueue(prints, $('#prints-queue'), refreshPrints, printLabel);
@@ -164,6 +181,7 @@ wireSeg($('#prints-blur'), v => { const it = prints.item; if (it) { it.blur = v;
 $('#prints-strength').addEventListener('input', e => { const it = prints.item; if (it) { it.strength = +e.target.value; prints.preview.draw(); queueSave(); } });
 $('#prints-faces').addEventListener('change', () => prints.preview.draw());
 $('#prints-auto').addEventListener('click', () => { const it = prints.item; if (it) { autoPlace(it); refreshPrints(); } });
+$('#prints-white-sheet').addEventListener('click', () => addWhiteSheet());
 PhotoUI.wireAdjust('prints', { item: () => prints.item, changed: refreshPrints, redraw: () => { prints.preview.draw(); queueSave(); } });
 $('#apply-all').addEventListener('click', () => {
   const it = prints.item; if (!it) return;

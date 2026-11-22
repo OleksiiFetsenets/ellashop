@@ -10,7 +10,7 @@
   "prints_faces_pending": " · лица: …",
   "prints_faces_count": " · лица: %1$d",
   "prints_auto_detail": " · %1$s",
-  "prints_auto_blur": "размытие: лица не помещаются",
+  "prints_auto_fit": "вписать: лица не помещаются",
   "prints_auto_faces": "лица",
   "prints_auto_centre": "центр",
   "prints_open_single_view": "Открыть отдельно",
@@ -18,5 +18,8 @@
   "prints_saving": "Сохранение…",
   "prints_saved_file": "Сохранено: %1$s",
   "prints_saving_count": "Сохранение %1$d / %2$d…",
-  "prints_saved_photos": "Фото сохранено: %1$d — в Exported/%2$s"
+  "prints_saved_photos": "Фото сохранено: %1$d — в Exported/%2$s",
+  "prints_white_sheet": "Белый лист",
+  "prints_white_sheet_name": "Белый лист 20×30",
+  "prints_white_sheet_key_n": "Белый лист (клавиша N)"
 }

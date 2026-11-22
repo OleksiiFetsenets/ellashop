@@ -10,7 +10,7 @@
   "prints_faces_pending": " · обличчя: …",
   "prints_faces_count": " · обличчя: %1$d",
   "prints_auto_detail": " · %1$s",
-  "prints_auto_blur": "розмиття: обличчя не вміщуються",
+  "prints_auto_fit": "вписати: обличчя не вміщуються",
   "prints_auto_faces": "обличчя",
   "prints_auto_centre": "центр",
   "prints_open_single_view": "Відкрити окремо",
@@ -18,5 +18,8 @@
   "prints_saving": "Збереження…",
   "prints_saved_file": "Збережено: %1$s",
   "prints_saving_count": "Збереження %1$d / %2$d…",
-  "prints_saved_photos": "Збережено %1$d фото в Exported/%2$s"
+  "prints_saved_photos": "Збережено %1$d фото в Exported/%2$s",
+  "prints_white_sheet": "Білий аркуш",
+  "prints_white_sheet_name": "Білий аркуш 20×30",
+  "prints_white_sheet_key_n": "Білий аркуш (клавіша N)"
 }

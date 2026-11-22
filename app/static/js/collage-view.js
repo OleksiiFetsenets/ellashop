@@ -100,12 +100,28 @@ function collageCellElement(leaf) {
   return cell;
 }
 
+// The empty cell's hint, unless the cell is too small to hold it: it is left out when it would be
+// clipped or need more than two lines, so a tiny cell shows no text at all.
+function collageFitHint(cell) {
+  const hint = cell._hint; if (!hint) return;
+  hint.textContent = t('collage_drop_photo');
+  hint.hidden = false;
+  const lineHeight = parseFloat(getComputedStyle(hint).lineHeight) || 18;
+  hint.hidden = cell.scrollHeight > cell.clientHeight + 1 || cell.scrollWidth > cell.clientWidth + 1
+    || hint.scrollHeight > lineHeight * 2 + 1;
+  if (hint.hidden) cell.title = t('collage_drop_photo'); else cell.removeAttribute('title');
+}
+
 function collagePopulateCell(cell, leaf, sheet) {
   const item = leaf.item;
   cell.classList.toggle('empty', !item);
   cell.classList.toggle('selected', leaf === collage.sel);
   if (!item) {
-    if (cell._item !== null) { cell.replaceChildren(); cell.textContent = t('collage_drop_photo'); cell._item = null; }
+    if (cell._item !== null || !cell._hint?.isConnected) {
+      cell.replaceChildren(cell._hint = document.createElement('span'));
+      cell._hint.className = 'collage-hint'; cell._item = null;
+    }
+    collageFitHint(cell);
     return;
   }
   if (cell._item !== item) {
