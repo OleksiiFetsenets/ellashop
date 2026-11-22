@@ -48,6 +48,8 @@ ORDER_ID = re.compile(r"\d{8}-\d{6}(?:-\d+)?\Z")
 ORDER_LOCK = threading.Lock()
 # Largest request body accepted: a photo upload or a state save, never more. Refuses a stray huge POST.
 MAX_BODY = 200 * 1024 * 1024
+# Saved layouts carry a version so a future format change can migrate instead of guessing.
+STATE_VERSION = 1
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".gif"}
 BG_IDLE_SECONDS = 120  # helper process exits after this long without work, freeing ~2–5 GB
 FACE_MODEL = APP / "models" / "face_detection_yunet_2023mar.onnx"
@@ -446,6 +448,11 @@ def order_summary(data):
     }
 
 
+# Stamp the layout version on a state object before it is saved (the browser ignores it on restore).
+def with_version(state):
+    return {**state, "version": STATE_VERSION}
+
+
 # Persist JSON state alongside its stored source photos.
 # Written to a temp file and renamed over the target, so a crash never leaves half a JSON file.
 def write_state(path, filename, data):
@@ -766,7 +773,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 with ORDER_LOCK:
                     if (path / "state.json").is_symlink():
                         raise ValueError(tr('server_invalid_workspace_state'))
-                    write_state(path, "state.json", state)
+                    write_state(path, "state.json", with_version(state))
                 return self.send_json(state)
             except (ValueError, json.JSONDecodeError) as e:
                 return self.order_error(e)
@@ -809,7 +816,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     with ORDER_LOCK:
                         data = order_data(ident)
                         data["name"] = body["name"]
-                        data["state"] = body["state"]
+                        data["state"] = with_version(body["state"])
                         data["updated"] = datetime.now().astimezone().isoformat()
                         write_order(path, data)
                     return self.send_json(data | {"folder": order_summary(data)["folder"]})

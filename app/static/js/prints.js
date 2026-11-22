@@ -8,7 +8,7 @@ import { $, $$, setStatus } from './dom.js';
 import { PhotoUI } from './photo-ui.js';
 import { AppConfig } from './app-config.js';
 import { PhotoEditor } from './photo-editor.js';
-import { itemState, orderName, orderState, storedSource } from './app-state.js';
+import { itemState, orderName, orderState, savedItem, storedSource } from './app-state.js';
 import { queueSave, updateOrderPicker } from './orders.js';
 import { PhotoRender } from './photo-render.js';
 import { baseName, densityControl, densityLabel, loadImage, whitePhoto } from './assets.js';
@@ -207,7 +207,7 @@ async function restorePrints(state, { imageFor, source }) {
   for (const saved of state.items || []) {
     if (!saved.file) continue;
     try {
-      items.push(PhotoEditor.newItem(await imageFor(saved.file), saved.name || saved.file, { ...saved, fmt: formatById(FORMATS, saved.fmt) }));
+      items.push(PhotoEditor.newItem(await imageFor(saved.file), saved.name || saved.file, { ...savedItem(saved), fmt: formatById(FORMATS, saved.fmt) }));
     } catch (e) {
       if (source !== 'disk') throw e;
       setStatus($('#prints-status'), `${saved.name}: ${e.message}`, true);

@@ -45,6 +45,17 @@ class Storage(unittest.TestCase):
                          {"items": [1, 2], "name": "héllo"})
         self.assertEqual([p.name for p in self.folder.iterdir() if p.name.startswith(".state-")], [])
 
+    def test_with_version_stamps_without_mutating_the_caller(self):
+        state = {"items": []}
+        stamped = server.with_version(state)
+        self.assertEqual(stamped, {"items": [], "version": server.STATE_VERSION})
+        self.assertEqual(state, {"items": []})
+
+    def test_stamped_state_round_trips_through_write_state(self):
+        server.write_state(self.folder, "state.json", server.with_version({"items": [1]}))
+        self.assertEqual(json.loads((self.folder / "state.json").read_text(encoding="utf-8")),
+                         {"items": [1], "version": server.STATE_VERSION})
+
     def test_write_state_refuses_a_missing_folder(self):
         with self.assertRaises(FileNotFoundError):
             server.write_state(self.folder / "nope", "state.json", {})

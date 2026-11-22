@@ -52,6 +52,17 @@ export async function storedSource(source, owner) {
   return uploadPhoto(blob, source.name, owner);
 }
 
+// The fields an item may carry in saved state. Restoring keeps only these, so a corrupt or hand-edited
+// state file cannot inject properties into a live item (a version change shows up as a missing/extra key).
+export const ITEM_FIELDS = ['file', 'name', 'rot', 'tilt', 'zoom', 'cx', 'cy', 'orient', 'mode', 'bg', 'density',
+  'overlays', 'faces', 'auto', 'smartPending', 'free', 'wrap', 'marks', 'blur', 'strength'];
+// Saved fields of one item, with unknown keys dropped.
+export function savedItem(saved) {
+  const item = {};
+  for (const key of ITEM_FIELDS) if (saved?.[key] !== undefined) item[key] = saved[key];
+  return item;
+}
+
 // JSON-able copy of an item for saving: drops runtime-only fields and keeps just the format id.
 export function itemState(item) {
   const { img, wrapCache, backdropCache, faceError, ...settings } = item;

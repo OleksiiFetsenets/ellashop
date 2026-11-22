@@ -11,7 +11,7 @@ import { baseName, densityControl, densityLabel, loadImage } from './assets.js';
 import { PhotoEditor } from './photo-editor.js';
 import { PhotoRender } from './photo-render.js';
 import { queueSave } from './orders.js';
-import { itemState, storedSource, uploadPhoto, workspaces } from './app-state.js';
+import { itemState, savedItem, storedSource, uploadPhoto, workspaces } from './app-state.js';
 import { wireDrop, wireSeg } from './ui.js';
 import { pickIncoming } from './ui.js';
 import { Workspaces } from './workspaces.js';
@@ -231,7 +231,7 @@ async function restoreCanvas(state, { imageFor, source }) {
   for (const saved of state.items || []) {
     if (!saved.file) continue;
     try {
-      items.push(PhotoEditor.newItem(await imageFor(saved.file), saved.name || saved.file, { ...saved, fmt: formatById(CANVAS_FORMATS, saved.fmt) }));
+      items.push(PhotoEditor.newItem(await imageFor(saved.file), saved.name || saved.file, { ...savedItem(saved), fmt: formatById(CANVAS_FORMATS, saved.fmt) }));
     } catch (e) {
       if (source !== 'disk') throw e;
       setStatus($('#canvas-status'), `${saved.name}: ${e.message}`, true);
