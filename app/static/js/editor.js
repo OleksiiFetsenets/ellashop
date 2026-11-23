@@ -257,5 +257,13 @@ export function textAndStickers(root, state, refresh, preview) {
     const o = selected(); if (!o || o.type !== 'text') return false;
     applyFont(o, font); sync(); return true;
   }
-  return { sync, select, selected, changed, pointerDown, pointerMove, drawSelection, cursor, doubleClick, clearGuides, addText, fontChoices, setFont };
+  // Step `delta` fonts through the picker's order, wrapping at both ends (Shift+↑ / Shift+↓).
+  function cycleFont(delta) {
+    const o = selected(); if (!o || o.type !== 'text') return false;
+    const choices = fontChoices(); if (choices.length < 2) return false;
+    const at = choices.indexOf(o.font);
+    return setFont(choices[(((at < 0 ? 0 : at) + delta) % choices.length + choices.length) % choices.length]);
+  }
+  return { sync, select, selected, changed, pointerDown, pointerMove, drawSelection, cursor, doubleClick,
+    clearGuides, addText, fontChoices, setFont, cycleFont };
 }

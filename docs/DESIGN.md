@@ -89,7 +89,7 @@ Photo keys are implemented only in `photo-keys.js`; pages contribute behaviour t
 | `1`…`9` | single view | Composition guide by picker order; same key clears |
 | `1` | grid, editing a card | Rule of thirds on that card |
 | `T` | single view | Add text; caret in its box with the placeholder selected |
-| `1`…`9` | text selected (also while typing) | Font by picker order |
+| Shift+↑ / Shift+↓ | text selected, also while typing | Step the font through the picker, wrapping at both ends; digits always type |
 | Escape | overlay text box | Leave the box |
 | ↑ ↓ ← → / `+` `-` | text selected | Move 1 mm / resize 10% |
 | Delete / Backspace | text selected | Delete the overlay |

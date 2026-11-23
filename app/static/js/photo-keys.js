@@ -12,7 +12,7 @@ import { PhotoEditor } from './photo-editor.js';
 // Tab flips grid/single, T adds a text overlay, N adds a white sheet (Prints), Escape / [ / ] / PageUp / PageDown
 // switch view and photo.
 // With a text overlay selected in single view, arrows, +/−, Delete and Escape act on the overlay instead,
-// and digits 1-9 pick its font by the picker's order.
+// and Shift+↑/↓ steps its font through the picker (works in the text box too, so digits stay typed).
 //   register(name, {
 //     active()      the page's tab is showing
 //     item()        the selected photo, or null
@@ -37,16 +37,20 @@ export const keys = (() => {
   document.addEventListener('keydown', e => {
     const page = current(), item = page?.item();
     const editor = page?.stage.overlayEditor, o = editor?.selected();
-    // The overlay's text box keeps its own keys, apart from digits (font) and Escape (back to the photo).
+    // The overlay's text box keeps its own keys, apart from Shift+↑/↓ (font) and Escape (back to the photo).
     const inTextBox = e.target.dataset?.field === 'text';
     if (e.metaKey || e.ctrlKey || (anyField(e) && !inTextBox)) return;
     // In grid view there is no single stage to edit overlays on.
     if (!o || page.grid?.cardCanvas(item)) return;
+    // Shift+↑/↓ steps through the fonts, wrapping at both ends; it works in the text box too, so
+    // digits and every other key stay free for typing.
+    const stepFont = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (e.shiftKey && stepFont && !e.altKey) {
+      if (editor.cycleFont?.(stepFont)) { e.preventDefault(); e.stopImmediatePropagation(); editor.changed(); }
+      return;
+    }
     if (inTextBox) {
-      if (/^[1-9]$/.test(e.key) && !e.repeat && !e.altKey && !e.shiftKey && o.type === 'text') {
-        const font = editor.fontChoices?.()[+e.key - 1];
-        if (font && editor.setFont(font)) { e.preventDefault(); e.stopImmediatePropagation(); editor.changed(); }
-      } else if (e.key === 'Escape') { e.target.blur(); e.preventDefault(); e.stopImmediatePropagation(); }
+      if (e.key === 'Escape') { e.target.blur(); e.preventDefault(); e.stopImmediatePropagation(); }
       return;
     }
     const dir = ARROWS[e.key];
@@ -56,11 +60,6 @@ export const keys = (() => {
       o.x = Math.max(0, Math.min(1, o.x + dir[0] * step / mm.w));
       o.y = Math.max(0, Math.min(1, o.y + dir[1] * step / mm.h));
     } else if (['+', '=', '-', '_'].includes(e.key)) o.size = Math.max(3, Math.min(80, o.size * (e.key === '+' || e.key === '=' ? 1.1 : .9)));
-    // Digits pick a font from the text picker's order while a text overlay is selected.
-    else if (/^[1-9]$/.test(e.key) && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && o.type === 'text') {
-      const font = editor.fontChoices?.()[+e.key - 1];
-      if (!font || !editor.setFont(font)) return;
-    }
     else if (e.key === 'Delete' || e.key === 'Backspace') { item.overlays = item.overlays.filter(x => x !== o); editor.select(null); }
     else if (e.key === 'Escape') editor.select(null);
     else return;

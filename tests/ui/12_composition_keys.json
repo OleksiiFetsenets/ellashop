@@ -161,19 +161,35 @@
  },
  {
   "op": "press",
-  "key": "2"
+  "key": "5"
  },
  {
   "op": "eval",
-  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(o.font!=='Mila') throw Error('2 picks the second font while typing: '+o.font); if(o.text!=='Hi') throw Error('the font digit is not typed into the text: '+JSON.stringify(o.text)); if(ellashop.prints.preview.composition!=='') throw Error('font digits leave the composition guide alone'); return 'font 2 ok'})()"
+  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(o.text!=='Hi5') throw Error('a digit types into the text: '+JSON.stringify(o.text)); if(o.font!=='Ella') throw Error('typing a digit leaves the font alone: '+o.font); if(ellashop.prints.preview.composition!=='') throw Error('typing a digit leaves the guide alone'); return 'digit typed ok'})()"
  },
  {
   "op": "press",
-  "key": "6"
+  "key": "Shift+ArrowDown"
  },
  {
   "op": "eval",
-  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(o.font!=='Oleksii') throw Error('6 picks the sixth font: '+o.font); return 'font 6 ok'})()"
+  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(o.font!=='Mila') throw Error('Shift+Down steps to the second font: '+o.font); if(o.text!=='Hi5') throw Error('the font key is not typed into the text: '+JSON.stringify(o.text)); return 'font down ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "Shift+ArrowUp"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(o.font!=='Ella') throw Error('Shift+Up wraps back to the first font: '+o.font); return 'font wrap ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "Shift+ArrowUp"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const o=ellashop.prints.preview.overlayEditor.selected(); if(o.font==='Ella') throw Error('Shift+Up wraps to the last font: '+o.font); if(ellashop.prints.preview.composition!=='') throw Error('font keys leave the composition guide alone'); return 'font cycle ok at '+o.font})()"
  },
  {
   "op": "press",
