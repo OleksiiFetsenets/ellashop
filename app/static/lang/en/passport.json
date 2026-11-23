@@ -15,7 +15,6 @@
   "passport_hint_selected": "Drag and zoom so the top of the head and the chin sit inside the blue bands, face centred.",
   "passport_hint_empty": "Load a photo. Then drag and zoom so the top of the head and the chin sit on the guide lines.",
   "passport_source_error": "%1$s: %2$s",
-  "passport_face_detection_failed": "Face detection failed",
   "passport_could_not_load_photo": "Could not load photo",
   "passport_failed_status": "Failed: %1$s",
   "passport_offline_not_installed": "Offline removal not installed — double-click app/setup_offline_bg.command",

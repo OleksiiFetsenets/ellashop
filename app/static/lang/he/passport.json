@@ -15,7 +15,6 @@
   "passport_hint_selected": "גררו ושנו גודל עד שהראש והסנטר בתוך הפסים הכחולים, והפנים ממורכזות.",
   "passport_hint_empty": "טענו תמונה. גררו ושנו גודל עד שהראש והסנטר על קווי העזר.",
   "passport_source_error": "%1$s: %2$s",
-  "passport_face_detection_failed": "זיהוי הפנים נכשל",
   "passport_could_not_load_photo": "לא ניתן לטעון תמונה",
   "passport_failed_status": "נכשל: %1$s",
   "passport_offline_not_installed": "הסרת רקע ללא חיבור אינה מותקנת — לחצו פעמיים על app/setup_offline_bg.command",

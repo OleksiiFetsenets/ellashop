@@ -15,7 +15,6 @@
   "passport_hint_selected": "Перетащите и масштабируйте фото так, чтобы макушка и подбородок оказались в синих полосах, а лицо — по центру.",
   "passport_hint_empty": "Загрузите фото. Перетащите и масштабируйте его так, чтобы макушка и подбородок совпали с направляющими.",
   "passport_source_error": "%1$s: %2$s",
-  "passport_face_detection_failed": "Не удалось определить лицо",
   "passport_could_not_load_photo": "Не удалось загрузить фото",
   "passport_failed_status": "Ошибка: %1$s",
   "passport_offline_not_installed": "Офлайн-удаление не установлено — дважды нажмите app/setup_offline_bg.command",

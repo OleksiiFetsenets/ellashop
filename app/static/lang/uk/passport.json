@@ -15,7 +15,6 @@
   "passport_hint_selected": "Перетягуйте й змінюйте масштаб так, щоб верхівка голови та підборіддя були в синіх смугах, а обличчя — по центру.",
   "passport_hint_empty": "Завантажте фото. Перетягуйте й змінюйте масштаб так, щоб верхівка голови та підборіддя були на напрямних.",
   "passport_source_error": "%1$s: %2$s",
-  "passport_face_detection_failed": "Не вдалося розпізнати обличчя",
   "passport_could_not_load_photo": "Не вдалося завантажити фото",
   "passport_failed_status": "Помилка: %1$s",
   "passport_offline_not_installed": "Автономне видалення фону не встановлено — двічі клацніть app/setup_offline_bg.command",
