@@ -33,6 +33,11 @@ Saved vs runtime: `itemState()` writes items without `img`, `wrapCache`, `backdr
 corrupt file cannot inject properties. Non-item preferences (composition guide, measurements, magnet,
 order id) live in `localStorage` through one `store()`.
 
+**Density** (`item.density`, −5…+5) is a gamma curve baked into the exported JPEG, not a printer
+instruction: `gamma = 1 + 0.07 × d`, so mid-grey moves about 5% per step (−2 ≈ 10% lighter, −5 ≈ 27%).
+Black and white never move, and the preview uses the same curve as the export. A printer's own density
+setting applies on top, so choose one owner — app density or the printer's, not both.
+
 ## 3. Owners (one module, one job)
 
 | Module | Owns | Must not |
