@@ -149,6 +149,14 @@
  },
  {
   "op": "eval",
+  "expr": "(()=>{window.ellashop.prints.item.zoom=1; document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'≠',code:'Equal',altKey:true,bubbles:true,cancelable:true})); const z=window.ellashop.prints.item.zoom; if(Math.abs(z-1.02)>1e-6) throw Error('Option+= (macOS sends the character ≠) still zooms 2%: '+z); return 'option-char ok'})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{window.ellashop.prints.item.zoom=1; return 'reset'})()"
+ },
+ {
+  "op": "eval",
   "expr": "(()=>{window.ellashop.prints.item.zoom=1; return 'reset'})()"
  },
  {

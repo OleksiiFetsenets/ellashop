@@ -31,6 +31,10 @@ export const keys = (() => {
   // Direction vectors for the arrow keys (x right, y down).
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const anyField = e => e.target.closest?.('input, textarea, select, [contenteditable]');
+  // Zoom step from "+"/"-": read the physical key when it is known, because macOS Option (our precision
+  // key) turns "+"/"=" into "≠" before the event arrives. Numpad +/− included.
+  const ZOOM_CODES = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 };
+  const zoomStep = e => ZOOM_CODES[e.code] || { '+': 1, '=': 1, '-': -1, '_': -1 }[e.key] || 0;
   // Range and checkbox inputs keep the photo keys; other inputs and text areas keep their own.
   const typing = e => !!e.target.closest?.('textarea, [contenteditable], input:not([type=range]):not([type=checkbox])');
   const current = () => [...pages.values()].find(p => p.active());
@@ -61,10 +65,9 @@ export const keys = (() => {
       const mm = PhotoEditor.outMM(item), step = e.altKey ? .2 : 1;
       o.x = Math.max(0, Math.min(1, o.x + dir[0] * step / mm.w));
       o.y = Math.max(0, Math.min(1, o.y + dir[1] * step / mm.h));
-    // Text size steps 10% (Alt: 2%), the same precision rule as the photo zoom.
-    } else if (['+', '=', '-', '_'].includes(e.key)) {
-      const grow = e.key === '+' || e.key === '=';
-      o.size = Math.max(3, Math.min(80, o.size * (e.altKey ? 1.02 : 1.1) ** (grow ? 1 : -1)));
+    // Text size steps 10% (Alt: 2%), the same precision rule and physical-key reading as the photo zoom.
+    } else if (zoomStep(e)) {
+      o.size = Math.max(3, Math.min(80, o.size * (e.altKey ? 1.02 : 1.1) ** zoomStep(e)));
     }
     else if (e.key === 'Delete' || e.key === 'Backspace') { item.overlays = item.overlays.filter(x => x !== o); editor.select(null); }
     else if (e.key === 'Escape') editor.select(null);
@@ -105,7 +108,7 @@ export const keys = (() => {
       return;
     }
     const dir = ARROWS[e.key];
-    const zoom = { '+': 1, '=': 1, '-': -1, '_': -1 }[e.key];
+    const zoom = zoomStep(e);
     if (dir || zoom) {
       if (e.metaKey || e.ctrlKey || typing(e)) return;
       const item = page.item();
