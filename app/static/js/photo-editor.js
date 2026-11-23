@@ -55,17 +55,17 @@ export const PhotoEditor = (() => {
   const canZoom = item => item.mode !== 'fit' && item.mode !== 'blur';
 
   function setZoom(item, zoom) { item.zoom = clampZoom(item, zoom); manual(item); }
-  // Mouse wheel step from a wheel event; Shift zooms 5× slower. Returns false when the current mode has no zoom.
+  // Mouse wheel step from a wheel event; Alt zooms 5× slower (Alt is the one precision key).
+  // Shift+wheel arrives as horizontal scroll on some systems (macOS), so deltaX is read too.
   function wheelZoom(item, e) {
     if (!canZoom(item)) return false;
-    // Shift+wheel arrives as horizontal scroll on some systems (macOS), so take deltaX when deltaY is 0.
-    const delta = e.shiftKey ? e.deltaY || e.deltaX : e.deltaY;
-    // Exponential so equal wheel travel gives an equal zoom ratio; 0.0015 (Shift: 0.0003) per wheel delta unit.
-    item.zoom = clampZoom(item, item.zoom * Math.exp(-delta * (e.shiftKey ? 0.0003 : 0.0015)));
+    const delta = e.deltaY || (e.shiftKey ? e.deltaX : 0);
+    // Exponential so equal wheel travel gives an equal zoom ratio; 0.0015 (Alt: 0.0003) per wheel delta unit.
+    item.zoom = clampZoom(item, item.zoom * Math.exp(-delta * (e.altKey ? 0.0003 : 0.0015)));
     manual(item);
     return true;
   }
-  // +/− key step: dir 1 in, -1 out; 10%, or 2% when `fine` (Shift or Alt held). Returns false when the mode has no zoom.
+  // +/− key step: dir 1 in, -1 out; 10%, or 2% when `fine` (Alt held). Returns false when the mode has no zoom.
   function keyZoom(item, dir, fine) {
     if (!canZoom(item)) return false;
     item.zoom = clampZoom(item, item.zoom * (fine ? 1.02 : 1.1) ** dir);

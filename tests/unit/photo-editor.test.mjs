@@ -89,11 +89,13 @@ test('canZoom: only fill mode zooms', () => {
   assert.equal(E.canZoom(item(1, 1, { mode: 'blur' })), false);
 });
 
-test('wheelZoom and keyZoom: Shift gives the fine step', () => {
-  // Wheel: exp(100 × .0015) normal, exp(100 × .0003) with Shift; Shift+wheel may arrive as deltaX only.
+test('wheelZoom and keyZoom: Alt is the only fine-step modifier', () => {
+  // Wheel: exp(100 × .0015) normal, exp(100 × .0003) with Alt; Shift+wheel may arrive as deltaX only
+  // and must still use the normal step.
   const w = item(1, 1, { zoom: 2 }); E.wheelZoom(w, { deltaY: -100 }); close(w.zoom, 2 * Math.exp(.15));
-  const ws = item(1, 1, { zoom: 2 }); E.wheelZoom(ws, { deltaY: 0, deltaX: -100, shiftKey: true }); close(ws.zoom, 2 * Math.exp(.03));
-  // Keys: ×1.1 normal, ×1.02 fine; zoom out divides.
+  const wa = item(1, 1, { zoom: 2 }); E.wheelZoom(wa, { deltaY: -100, altKey: true }); close(wa.zoom, 2 * Math.exp(.03));
+  const ws = item(1, 1, { zoom: 2 }); E.wheelZoom(ws, { deltaY: 0, deltaX: -100, shiftKey: true }); close(ws.zoom, 2 * Math.exp(.15));
+  // Keys: ×1.1 normal, ×1.02 with Alt; zoom out divides.
   const k = item(1, 1, { zoom: 2 }); E.keyZoom(k, 1, false); close(k.zoom, 2.2);
   const kf = item(1, 1, { zoom: 2 }); E.keyZoom(kf, -1, true); close(kf.zoom, 2 / 1.02);
   assert.equal(E.keyZoom(item(1, 1, { mode: 'fit' }), 1, false), false);

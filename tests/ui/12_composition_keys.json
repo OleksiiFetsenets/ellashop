@@ -112,6 +112,46 @@
   "expr": "(()=>{const c=document.querySelector('.photo-card.editing canvas'); if((c._renderKey||'').includes('|thirds|')) throw Error('1 again removes the guide'); return 'grid thirds off ok'})()"
  },
  {
+  "op": "eval",
+  "expr": "(()=>{const i=ellashop.prints.item; i.zoom=1; window.__z=i.zoom; return 'zoom reset'})()"
+ },
+ {
+  "op": "press",
+  "key": "="
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const z=ellashop.prints.item.zoom; if(Math.abs(z-1.1)>1e-6) throw Error('= zooms 10%: '+z); return '= 10% ok'})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{window.ellashop.prints.item.zoom=1; return 'reset'})()"
+ },
+ {
+  "op": "press",
+  "key": "Shift+="
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const z=ellashop.prints.item.zoom; if(Math.abs(z-1.1)>1e-6) throw Error('Shift+= (the + key) zooms 10%: '+z); return '+ 10% ok'})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{window.ellashop.prints.item.zoom=1; return 'reset'})()"
+ },
+ {
+  "op": "press",
+  "key": "Alt+="
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const z=ellashop.prints.item.zoom; if(Math.abs(z-1.02)>1e-6) throw Error('Alt+= zooms 2%: '+z); return 'Alt 2% ok'})()"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{window.ellashop.prints.item.zoom=1; return 'reset'})()"
+ },
+ {
   "op": "press",
   "key": "Escape"
  },

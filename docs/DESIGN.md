@@ -72,6 +72,10 @@ Photo keys are implemented only in `photo-keys.js`; pages contribute behaviour t
 `keys.register` contract (`item`, `stage`, `grid`, `changed`, `escape?`, `guides?`, `sheet?`,
 `panTarget?`). Undo/redo keys and their buttons are the one other handler, in `shortcuts.js`.
 
+**Modifier rule.** Alt is the only precision key: fine pan, fine zoom, slow wheel, and magnet off while
+dragging. Shift never changes a step size — it only selects a second verb on the same key (Shift+←/→
+tilt, Shift+↑/↓ font). So `+` and Shift+`=` (the same physical key) both zoom 10%.
+
 | Keys | Where | Action |
 |---|---|---|
 | ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Shift+Z, Ctrl+Y | app | Undo / redo (not inside fields) |
@@ -83,15 +87,15 @@ Photo keys are implemented only in `photo-keys.js`; pages contribute behaviour t
 | `[` / PageUp, `]` / PageDown | single view | Previous / next photo |
 | ↑ ↓ ← → | editing | Pan crop 0.5 mm (Alt 0.1 mm) |
 | Shift+← / Shift+→ | editing | Tilt 0.5° (Alt 0.1°) |
-| `+` `=` / `-` `_` | editing | Zoom ±10% (Shift or Alt 2%) |
-| wheel (Shift = 5× slower) | editing | Zoom |
+| `+` `=` / `-` `_` | editing | Zoom ±10% (Alt 2%) |
+| wheel (Alt = 5× slower) | editing | Zoom |
 | `O` | single view | Turn / flip the composition guide |
 | `1`…`9` | single view | Composition guide by picker order; same key clears |
 | `1` | grid, editing a card | Rule of thirds on that card |
 | `T` | single view | Add text; caret in its box with the placeholder selected |
 | Shift+↑ / Shift+↓ | text selected, also while typing | Step the font through the picker, wrapping at both ends; digits always type |
 | Escape | overlay text box | Leave the box |
-| ↑ ↓ ← → / `+` `-` | text selected | Move 1 mm / resize 10% |
+| ↑ ↓ ← → / `+` `-` | text selected | Move 1 mm (Alt 0.2 mm) / resize 10% (Alt 2%) |
 | Delete / Backspace | text selected | Delete the overlay |
 | `N` | Prints | Add a blank white 20×30 sheet |
 

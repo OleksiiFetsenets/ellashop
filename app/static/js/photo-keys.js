@@ -6,11 +6,13 @@ import { PhotoEditor } from './photo-editor.js';
 // ------------------------------------------------------------ keyboard
 
 // One key handler for every photo page. A page registers once; the handler acts for the page whose
-// active() is true. Keys: arrows pan 0.5 mm (Alt: 0.1 mm), Shift+←/→ tilt 0.5° (Alt: 0.1°), +/− zoom 10%
-// (Shift or Alt: 2%; Shift+wheel also zooms 5× slower), O turns the composition guide, digits 1-9 pick
-// a guide in single view (the same digit again: none; in the grid, 1 toggles thirds on the edited card),
-// Tab flips grid/single, T adds a text overlay, N adds a white sheet (Prints), Escape / [ / ] / PageUp / PageDown
-// switch view and photo.
+// active() is true.
+// Modifier rule: Alt is the only precision key (fine pan, fine zoom, slow wheel, magnet off); Shift only
+// selects a second verb on the same key (Shift+←/→ tilt, Shift+↑/↓ font), never a step size.
+// Keys: arrows pan 0.5 mm (Alt: 0.1 mm), Shift+←/→ tilt 0.5° (Alt: 0.1°), +/− zoom 10% (Alt: 2%),
+// O turns the composition guide, digits 1-9 pick a guide in single view (the same digit again: none;
+// in the grid, 1 toggles thirds on the edited card), Tab flips grid/single, T adds a text overlay,
+// N adds a white sheet (Prints), Escape / [ / ] / PageUp / PageDown switch view and photo.
 // With a text overlay selected in single view, arrows, +/−, Delete and Escape act on the overlay instead,
 // and Shift+↑/↓ steps its font through the picker (works in the text box too, so digits stay typed).
 //   register(name, {
@@ -59,7 +61,11 @@ export const keys = (() => {
       const mm = PhotoEditor.outMM(item), step = e.altKey ? .2 : 1;
       o.x = Math.max(0, Math.min(1, o.x + dir[0] * step / mm.w));
       o.y = Math.max(0, Math.min(1, o.y + dir[1] * step / mm.h));
-    } else if (['+', '=', '-', '_'].includes(e.key)) o.size = Math.max(3, Math.min(80, o.size * (e.key === '+' || e.key === '=' ? 1.1 : .9)));
+    // Text size steps 10% (Alt: 2%), the same precision rule as the photo zoom.
+    } else if (['+', '=', '-', '_'].includes(e.key)) {
+      const grow = e.key === '+' || e.key === '=';
+      o.size = Math.max(3, Math.min(80, o.size * (e.altKey ? 1.02 : 1.1) ** (grow ? 1 : -1)));
+    }
     else if (e.key === 'Delete' || e.key === 'Backspace') { item.overlays = item.overlays.filter(x => x !== o); editor.select(null); }
     else if (e.key === 'Escape') editor.select(null);
     else return;
@@ -113,7 +119,9 @@ export const keys = (() => {
         return;
       }
       if (zoom) {
-        if (!PhotoEditor.keyZoom(item, zoom, e.shiftKey || e.altKey)) return;
+        // Alt is the precision key everywhere; Shift never changes a step size, so "+" equals
+        // Shift+"=" on a US keyboard still zooms 10%.
+        if (!PhotoEditor.keyZoom(item, zoom, e.altKey)) return;
         e.preventDefault();
       } else {
         const step = e.altKey ? .1 : .5;
