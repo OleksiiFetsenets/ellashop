@@ -136,6 +136,28 @@ test('smartPlace resets an earlier manual zoom and uses the turned photo\'s face
   close(it.cx, .5); close(it.cy, .5);
 });
 
+test('detectFaces scales to the photo that was sent, not to a cut-out in item.img', async () => {
+  // Passport posts its untouched original (2000×3000) while item.img shows a smaller cut-out (1000×1500).
+  const it = item(1000, 1500);
+  const sent = { size: 9, type: 'image/jpeg' };
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push([url, options?.body]);
+    return { ok: true, json: async () => ({ width: 500, height: 750, faces: [{ x: 50, y: 60, w: 100, h: 120, eyes: [[70, 80], [130, 80]] }] }) };
+  };
+  globalThis.createImageBitmap = async () => ({ width: 2000, height: 3000 });
+  try {
+    const [face] = await E.detectFaces(it, sent);
+    assert.deepEqual(calls[0], ['/api/faces', sent]);
+    // 2000/500 = 4 and 3000/750 = 4; with item.img it would have been ×2.
+    assert.deepEqual([face.x, face.y, face.w, face.h], [200, 240, 400, 480]);
+    assert.deepEqual(face.eyes, [[280, 320], [520, 320]]);
+  } finally {
+    delete globalThis.fetch;
+    delete globalThis.createImageBitmap;
+  }
+});
+
 test('newItem defaults', () => {
   const it = E.newItem({ naturalWidth: 1, naturalHeight: 1 }, 'a.jpg', { fmt: { id: '10x15', w: 100, h: 150 } });
   assert.deepEqual([it.rot, it.tilt, it.zoom, it.cx, it.cy, it.orient, it.mode], [0, 0, 1, .5, .5, 'auto', 'fill']);

@@ -7,12 +7,15 @@ import assert from 'node:assert/strict';
 const { ITEM_FIELDS, STATE_VERSION, itemState, savedItem, savedState } = await import('../../app/static/js/app-state.js');
 
 test('savedItem keeps every editable field and drops unknown keys', () => {
-  const saved = { file: 'a.jpg', name: 'A', zoom: 1.2, cx: .4, cy: .6, overlays: [], evil: 'x', __proto__: 'y',
-    img: 'not-an-image', wrapCache: {} };
+  // JSON.parse, not an object literal: only a real own "__proto__" key tests the prototype guard.
+  const saved = { file: 'a.jpg', name: 'A', zoom: 1.2, cx: .4, cy: .6, overlays: [], evil: 'x',
+    ...JSON.parse('{"__proto__":"y"}'), img: 'not-an-image', wrapCache: {} };
   const out = savedItem(saved);
   assert.equal(out.evil, undefined);
   assert.equal(out.img, undefined);
   assert.equal(out.wrapCache, undefined);
+  assert.equal(Object.hasOwn(out, '__proto__'), false);
+  assert.equal({}.polluted, undefined);
   assert.equal(out.file, 'a.jpg');
   assert.equal(out.zoom, 1.2);
   assert.deepEqual(out.overlays, []);

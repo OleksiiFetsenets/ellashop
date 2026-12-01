@@ -88,7 +88,7 @@ export function photoCanvas(canvas, item, { frontRect = (it, W, H) => ({ x: 0, y
     onMove?.();
   });
   canvas.addEventListener('pointerup', () => { last = null; if (moved) onDone?.(); });
-  canvas.addEventListener('pointercancel', () => { last = null; });
+  canvas.addEventListener('pointercancel', () => { last = null; if (moved) onDone?.(); });
   canvas.addEventListener('wheel', e => {
     if (locked()) return;
     if (!PhotoEditor.wheelZoom(item, e)) return;
@@ -185,6 +185,12 @@ export function photoGrid(state, stageEl, grid, bar, hint, label, sizeMM, render
     card.className = 'photo-card';
     card.innerHTML = `<button class="eye" title="${t('prints_open_single_view')}">${icon('eye')}</button><canvas></canvas><div class="name"></div><div class="fmt"></div>`;
     // Click selects; clicking the selected card toggles editing. A drag must not count as a click.
+    // The flag is also cleared on the next task, for browsers that suppress the click after a drag:
+    // otherwise that suppressed click would leave the flag set and swallow the user's next click.
+    const finishDrag = () => {
+      refresh();
+      setTimeout(() => { dragged = false; }, 0);
+    };
     let dragged = false;
     card.addEventListener('click', () => {
       if (dragged) { dragged = false; return; }
@@ -198,7 +204,7 @@ export function photoGrid(state, stageEl, grid, bar, hint, label, sizeMM, render
       locked: () => !editing || state.sel !== it,
       onSelect: () => { if (state.sel !== it) { state.sel = it; refresh(); } },
       onMove: () => { dragged = true; paint(card, it); },
-      onDone: refresh,
+      onDone: finishDrag,
     });
     cards.set(it, card);
     return card;

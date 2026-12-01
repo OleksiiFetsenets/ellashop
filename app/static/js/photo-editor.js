@@ -127,11 +127,16 @@ export const PhotoEditor = (() => {
   // Ask the server for faces; returns boxes in original-photo pixels. `image` is the photo to detect on
   // (Passport passes its untouched original, not the cut-out shown in item.img).
   async function detectFaces(item, image = null) {
-    const res = await fetch('/api/faces', { method: 'POST', body: image || await (await fetch(item.img.src)).blob() });
+    const blob = image || await (await fetch(item.img.src)).blob();
+    const res = await fetch('/api/faces', { method: 'POST', body: blob });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || t('prints_face_detection_failed'));
-    // The server may downscale before detecting; scale the boxes back to the full photo.
-    const kx = item.img.naturalWidth / data.width, ky = item.img.naturalHeight / data.height;
+    // The server may downscale before detecting; scale the boxes back to the size of the photo that was
+    // sent — the original, not item.img, which may be a cut-out of it.
+    const sent = image && typeof createImageBitmap === 'function'
+      ? await createImageBitmap(blob).catch(() => null) : null;
+    const w = sent?.width || item.img.naturalWidth, h = sent?.height || item.img.naturalHeight;
+    const kx = w / data.width, ky = h / data.height;
     return data.faces.map(f => ({ ...f, x: f.x * kx, y: f.y * ky, w: f.w * kx, h: f.h * ky,
       eyes: f.eyes?.map(([x, y]) => [x * kx, y * ky]) }));
   }

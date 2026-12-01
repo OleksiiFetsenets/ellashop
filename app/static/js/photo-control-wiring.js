@@ -89,16 +89,24 @@ export function wireGuides(p, stageView, key = p) {
 // msg: { saving, savedFile, savingCount, savedAll } translation ids for this page.
 export function wireSave(p, { item, items, save, msg, folder = () => '' }) {
   const st = $(`#${p}-status`);
-  $(`#${p}-save-one`).addEventListener('click', async () => {
+  // One export run at a time: a second click while Save/Save all is still working is ignored,
+  // so two loops cannot duplicate files or overwrite each other's status line.
+  let saving = false;
+  const once = async run => {
+    if (saving) return;
+    saving = true;
+    try { await run(); } finally { saving = false; }
+  };
+  $(`#${p}-save-one`).addEventListener('click', () => once(async () => {
     const it = item(); if (!it) return;
     try { setStatus(st, t(msg.saving)); const path = await save(it); if (path) setStatus(st, t(msg.savedFile, path)); }
     catch (e) { setStatus(st, e.message, true); }
-  });
-  $(`#${p}-save-all`)?.addEventListener('click', async () => {
+  }));
+  $(`#${p}-save-all`)?.addEventListener('click', () => once(async () => {
     const list = items(); if (!list.length) return;
     try {
       const saved = await PhotoRender.exportAll(list, save, (i, n) => setStatus(st, t(msg.savingCount, i, n)));
       setStatus(st, t(msg.savedAll, saved.length, folder()));
     } catch (e) { setStatus(st, e.message, true); }
-  });
+  }));
 }

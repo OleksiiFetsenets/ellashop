@@ -2,7 +2,8 @@
 // follow rows and columns the user sees, not the array order. Pure maths over card rectangles.
 //
 // rects: one { top, left, width, height } per card, in DOM order.
-// Returns the index to select, or null when the move stays put (edge of the grid).
+// Returns the index to select, or null when the move stays put (a single card, or no row above/below).
+// Horizontal arrows wrap at the ends of the grid; vertical arrows stop at the first and last row.
 
 export function gridTarget(rects, index, key, rtl = false) {
   if (!rects.length || index < 0 || index >= rects.length) return null;
