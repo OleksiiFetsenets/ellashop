@@ -195,6 +195,7 @@ export const PhotoRender = (() => {
     if (!item.overlays?.length) return;
     ctx.save(); ctx.beginPath(); ctx.rect(frame.x, frame.y, frame.w, frame.h); ctx.clip();
     for (const o of item.overlays) {
+      if (o.hidden) continue;
       if (o.type === 'text') {
         ensureFont(o.font, o.bold);
         // Text whose font has not finished loading is skipped (ensureFont triggers the load).

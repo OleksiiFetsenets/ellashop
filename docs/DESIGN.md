@@ -21,6 +21,9 @@ photos never leave the computer. Everything below serves that: offline, inspecta
   `smartPending` means "place once faces are known". Items are plain objects, mutated in place.
 - **Overlay** — text or a sticker on an item: `type`, position as fractions of the frame (`x`, `y`),
   `size` in mm, `rot`, plus text fields (font, bold, colour, outline, spacing). Ids are `o<time>-<n>`.
+  The array **order is the z-order** (later entries draw on top), and `hidden: true` keeps an overlay
+  listed and saved while neither drawing nor hit-testing it. The Layers list (editor.js) is that order
+  reversed, so its top row is the last drawn.
 - **Workspace** — a tab that is not an order: **Canvas** (one large print plus wrap), **Passport**
   (jobs cut out on white, laid out on a sheet), **Collage** (sheets of cells, a photo pool). Each keeps
   `photos/workspace/<tab>/state.json` (`version: 1`) and `files/`.
@@ -47,7 +50,7 @@ setting applies on top, so choose one owner — app density or the printer's, no
 | `placement.js` | source size, output mm, crop scale and centre (pure) | import the editor or the DOM |
 | `photo-render.js` | drawing an item, export, the render cache key, blurred backdrops | own page state |
 | `photo-sheet.js` | collage tree maths, passport sheet layout (pure) | touch the DOM |
-| `editor.js` | text/sticker editor and its controls | own a page |
+| `editor.js` | text/sticker editor, its controls, and the Layers list (order, visibility, selection) | own a page |
 | `photo-controls.js` | page markup builders | wiring or state |
 | `photo-control-wiring.js` | adjusting sliders, guides, save buttons, format bars | build markup |
 | `photo-grid.js` | photo list rows, grid/single views, cached painting, tab strips | handle keys |

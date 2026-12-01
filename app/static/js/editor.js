@@ -15,9 +15,40 @@ export function textDirection(text) {
   const first = String(text || '').match(/\p{L}/u);
   return first && RTL_TEXT.test(first[0]) ? 'rtl' : 'ltr';
 }
+// Layers panel order: a copy of the overlays reversed, so the topmost (last drawn) comes first.
+export function overlaysTopFirst(list) {
+  return [...list].reverse();
+}
+// Move overlay `id` one step (up/down) or to an end (top/bottom) in a new array; unknown id or no-op returns a copy.
+export function moveOverlay(list, id, to) {
+  const out = [...list];
+  const from = out.findIndex(o => o.id === id);
+  if (from < 0) return out;
+  const toIndex = to === 'up' ? from + 1 : to === 'down' ? from - 1 : to === 'top' ? out.length - 1 : to === 'bottom' ? 0 : from;
+  if (toIndex === from || toIndex < 0 || toIndex >= out.length) return out;
+  const [moved] = out.splice(from, 1);
+  out.splice(toIndex, 0, moved);
+  return out;
+}
+// Row label: first text line or sticker file name, ellipsised to 24 characters, never empty.
+export function overlayLabel(o) {
+  const raw = o.type === 'sticker'
+    ? String(o.sticker || '').replace(/\.svg$/i, '').replace(/-/g, ' ')
+    : String(o.text || '').split(/\r?\n/)[0].trim();
+  const chars = Array.from(raw);
+  return (chars.length > 24 ? chars.slice(0, 23).join('') + '…' : raw) || o.type;
+}
+// Copy of the overlay with its `hidden` flag flipped, leaving the input untouched.
+export function toggleOverlayHidden(o) {
+  const copy = { ...o };
+  if (copy.hidden) delete copy.hidden; else copy.hidden = true;
+  return copy;
+}
 // Create overlay controls and drag handles for the selected print frame.
 // Keep overlays anchored to the frame while the underlying photo crop moves.
 export function textAndStickers(root, state, refresh, preview) {
+  // The Layers list id follows its panel: #prints-overlays -> #prints-layers, #canvas-overlays -> #canvas-layers.
+  const layersId = `${(root.id || '').replace(/-overlays$/, '')}-layers`;
   root.innerHTML = `<h3>${t('editor_heading')}</h3>
     <div class="row"><button data-action="text">${t('editor_add_text')}</button><button data-action="palette">${t('editor_add_sticker')}</button></div>
     <div class="sticker-palette" hidden></div><p class="small palette-credit" hidden>${t('editor_credit')}</p>
@@ -35,6 +66,10 @@ export function textAndStickers(root, state, refresh, preview) {
       <div class="overlay-align" aria-label="${t('editor_align_margin')}">${[['align_tl','top-left'],['align_tc','top-centre'],['align_tr','top-right'],['align_ml','middle-left'],['align_centre','centre'],['align_mr','middle-right'],['align_bl','bottom-left'],['align_bc','bottom-centre'],['align_br','bottom-right']].map(([name, align]) => `<button type="button" data-align="${align}" title="${t('editor_align_' + align.replace('-', '_'))}" aria-label="${t('editor_align_' + align.replace('-', '_'))}">${icon(name)}</button>`).join('')}</div>
       <div class="row"><button data-axis="x">${t('editor_centre_horizontally')}</button><button data-axis="y">${t('editor_centre_vertically')}</button></div>
       <div class="row"><button data-action="duplicate">${t('editor_duplicate')}</button><button data-action="delete">${t('editor_delete')}</button><button data-action="front">${t('editor_to_front')}</button></div>
+    </div>
+    <div class="layers" hidden>
+      <h4>${t('editor_layers')}</h4>
+      <ul id="${layersId}" class="layer-list"></ul>
     </div>`;
   const palette = root.querySelector('.sticker-palette');
   for (const file of STICKERS) {
@@ -57,7 +92,9 @@ export function textAndStickers(root, state, refresh, preview) {
   }
   // selectedId is the chosen overlay of selectedItem (reset when another photo is selected);
   // guides holds the snap lines to draw while an overlay is being dragged.
-  let selectedId = null, selectedItem = null, guides = null;
+  let selectedId = null, selectedItem = null, guides = null, layersSig = null;
+  // The Layers section: the wrapper hides when the photo has no overlays; the list is rebuilt from sync().
+  const layersWrap = root.querySelector('.layers'), layerList = root.querySelector('.layer-list');
   let magnet = true;
   magnet = store.get('ellashop-magnet', 'on') !== 'off';
   root.querySelector('[data-magnet]').checked = magnet;
@@ -66,10 +103,37 @@ export function textAndStickers(root, state, refresh, preview) {
   // Show the selected overlay's values in the controls (skipping a number box the user is typing in).
   // Set a text overlay's font; fonts without a bold file lose their bold (one place for that rule).
   function applyFont(o, font) { o.font = font; if (NO_BOLD.has(font)) o.bold = false; ensureFont(o.font, o.bold); }
+  // Layers list: topmost first, one row per overlay. Rebuilt only when the ids, order, hidden flags,
+  // labels or the selection differ from what is rendered, because sync() also runs on every drag frame.
+  function syncLayers() {
+    const overlays = state.item?.overlays || [];
+    layersWrap.hidden = !overlays.length;
+    const rows = overlaysTopFirst(overlays);
+    const sig = rows.map(x => `${x.id}:${x.hidden ? 1 : 0}:${overlayLabel(x)}`).join('|') + '#' + (selectedId || '');
+    if (sig === layersSig) return;
+    layersSig = sig;
+    const button = (cls, glyph, label) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = cls;
+      b.title = label; b.setAttribute('aria-label', label); b.innerHTML = icon(glyph);
+      return b;
+    };
+    layerList.replaceChildren(...rows.map(x => {
+      const row = document.createElement('li');
+      row.className = 'layer' + (x.id === selectedId ? ' sel' : '') + (x.hidden ? ' off' : '');
+      row.dataset.layer = x.id;
+      const name = document.createElement('span'); name.className = 'layer-name'; name.textContent = overlayLabel(x);
+      const eye = button('layer-eye', 'eye', t('editor_show_hide'));
+      eye.setAttribute('aria-pressed', String(!x.hidden));
+      row.append(name, eye, button('layer-up', 'prev', t('editor_move_up')),
+        button('layer-down', 'next', t('editor_move_down')), button('layer-del', 'delete', t('editor_remove_layer')));
+      return row;
+    }));
+  }
   function sync() {
     if (state.item !== selectedItem) { selectedItem = state.item; selectedId = null; }
     const o = selected();
     root.querySelector('.overlay-controls').hidden = !o;
+    syncLayers();
     if (!o) return;
     root.querySelectorAll('.overlay-text').forEach(el => { el.hidden = o.type !== 'text'; });
     for (const field of ['text', 'font', 'size', 'color', 'outline', 'outlineColor', 'rot', 'strokeWidth', 'letterSpacing']) {
@@ -100,6 +164,27 @@ export function textAndStickers(root, state, refresh, preview) {
     select(o.id); changed();
   }
   root.addEventListener('click', e => {
+    // Layers rows: the eye, arrows and bin act on their overlay; a click anywhere else on the row selects it.
+    const layer = e.target.closest('li.layer');
+    if (layer) {
+      const id = layer.dataset.layer, overlays = state.item?.overlays || [], o = overlays.find(x => x.id === id);
+      if (!o) return;
+      if (e.target.closest('.layer-del')) {
+        state.item.overlays = overlays.filter(x => x.id !== id);
+        if (selectedId === id) select(null);
+        changed(); return;
+      }
+      if (e.target.closest('.layer-up') || e.target.closest('.layer-down')) {
+        state.item.overlays = moveOverlay(overlays, id, e.target.closest('.layer-up') ? 'up' : 'down');
+        changed(); return;
+      }
+      if (e.target.closest('.layer-eye')) {
+        const next = toggleOverlayHidden(o);   // same on/off rule as the canvas and the renderer
+        if (next.hidden) o.hidden = true; else delete o.hidden;
+        changed(); return;
+      }
+      select(id); return;
+    }
     const align = e.target.closest('[data-align]'), axis = e.target.closest('[data-axis]');
     if ((align || axis) && selected()) {
       const o = selected(), f = frame(state.item, preview), g = geometry(preview.ctx, o, f);
@@ -164,13 +249,16 @@ export function textAndStickers(root, state, refresh, preview) {
   function hit(e, item, pv) {
     // Handles: resize at the bottom-right corner, rotate on a stem 24 px above the top edge; 11 px grab radius.
     const p = point(e, pv), f = frame(item, pv), ctx = pv.ctx, radius = 11 * devicePixelRatio;
-    if (selected()) {
-      const g = geometry(ctx, selected(), f), resize = handle(g, g.w / 2, g.h / 2), rotate = handle(g, 0, -g.h / 2 - 24 * devicePixelRatio);
-      if (Math.hypot(p.x - resize.x, p.y - resize.y) < radius) return { o: selected(), mode: 'resize', p, f, g };
-      if (Math.hypot(p.x - rotate.x, p.y - rotate.y) < radius) return { o: selected(), mode: 'rotate', p, f, g };
+    const sel = selected();
+    // A hidden overlay may stay selected (drawSelection boxes it) but its handles stay inert.
+    if (sel && !sel.hidden) {
+      const g = geometry(ctx, sel, f), resize = handle(g, g.w / 2, g.h / 2), rotate = handle(g, 0, -g.h / 2 - 24 * devicePixelRatio);
+      if (Math.hypot(p.x - resize.x, p.y - resize.y) < radius) return { o: sel, mode: 'resize', p, f, g };
+      if (Math.hypot(p.x - rotate.x, p.y - rotate.y) < radius) return { o: sel, mode: 'rotate', p, f, g };
     }
-    // Topmost overlay first (last drawn), with a 3 px tolerance around the box.
+    // Topmost overlay first (last drawn), with a 3 px tolerance around the box; hidden overlays are not hittable.
     for (const o of [...(item.overlays || [])].reverse()) {
+      if (o.hidden) continue;
       const g = geometry(ctx, o, f), q = local(p, g);
       if (Math.abs(q.x) <= g.w / 2 + 3 * devicePixelRatio && Math.abs(q.y) <= g.h / 2 + 3 * devicePixelRatio) return { o, mode: 'move', p, f, g };
     }

@@ -54,7 +54,7 @@ fi
 # Journeys share one data dir, so the order is part of the contract: 1_load_tabs seeds the photos that
 # 10-13 read, and 5_full_cleanup empties the app for the Collage journeys.
 FLOWS=(1_load_tabs 10_language_picker 11_grid_keys 12_composition_keys 13_white_sheet 14_hotkeys
-  2_shortcuts_editor 3_resume_fresh 4_custom_size 4b_local_fonts 5_full_cleanup
+  15_layers 2_shortcuts_editor 3_resume_fresh 4_custom_size 4b_local_fonts 5_full_cleanup
   6_collage 7_collage_magnet 8_collage_to_canvas 9_passport_margin)
 for name in "${FLOWS[@]}"; do
   flow="tests/ui/$name.json"
