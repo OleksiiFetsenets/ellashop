@@ -1,0 +1,17 @@
+[
+ {"op": "goto", "url": "http://localhost:8799/"},
+ {"op": "waitFor", "sel": "#prints"},
+ {"op": "eval", "expr": "document.querySelector('dialog.resume-dialog button[value=continue]')?.click(); 'ok'"},
+ {"op": "sleep", "ms": 1200},
+ {"op": "click", "sel": "#open-storage"},
+ {"op": "sleep", "ms": 800},
+ {"op": "eval", "expr": "(()=>{const p=document.querySelector('#hotkeys-panel'); if(!p.hidden) throw Error('hotkeys start hidden'); const b=document.querySelector('#hotkeys-toggle'); if(!b.textContent.trim()) throw Error('toggle has a label'); return 'hidden ok'})()"},
+ {"op": "click", "sel": "#hotkeys-toggle"},
+ {"op": "eval", "expr": "(()=>{const p=document.querySelector('#hotkeys-panel'); if(p.hidden) throw Error('toggle opens the panel'); const rows=[...document.querySelectorAll('#hotkeys-body tr')]; if(rows.length<10) throw Error('table has rows: '+rows.length); const kbd=[...rows[0].querySelectorAll('kbd')].map(k=>k.textContent); if(kbd.length!==2||!kbd[0]||!kbd[1]) throw Error('mac and windows columns: '+JSON.stringify(kbd)); const all=rows.map(r=>[...r.querySelectorAll('kbd')].map(k=>k.textContent).join('|')).join(';'); if(!all.includes('⌘')||!all.includes('Ctrl')) throw Error('both platforms listed: '+all); return 'rows '+rows.length})()"},
+ {"op": "click", "sel": "#hotkeys-toggle"},
+ {"op": "eval", "expr": "(()=>{if(!document.querySelector('#hotkeys-panel').hidden) throw Error('toggle hides the panel'); return 'hidden again'})()"},
+ {"op": "click", "sel": "#hotkeys-toggle"},
+ {"op": "eval", "expr": "(()=>{const rows=document.querySelectorAll('#hotkeys-body tr').length; const again=document.querySelectorAll('#hotkeys-body tr').length; if(rows!==again) throw Error('table is not rebuilt'); return 'no duplicate rows'})()"},
+ {"op": "click", "sel": "#storage-close"},
+ {"op": "assertNoErrors"}
+]

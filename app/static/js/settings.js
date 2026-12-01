@@ -11,6 +11,38 @@ import { resetHistory } from './history.js';
 
 const storageDialog = $('#storage-dialog');
 let storageData = null;
+
+// Keyboard shortcuts, shown in the settings panel so nobody has to remember them. Mirrors DESIGN.md §4:
+// photo keys live in photo-keys.js (Alt = precision, Shift = second verb), undo/redo in shortcuts.js.
+const HOTKEYS = [
+  ['page_key_undo_redo', '⌘Z · ⇧⌘Z', 'Ctrl+Z · Ctrl+Y'],
+  ['page_key_views', 'Tab', 'Tab'],
+  ['page_key_lock', 'Enter · Esc', 'Enter · Esc'],
+  ['page_key_prev_next', '← ↑ → ↓ · [ ] · PageUp/PageDown', '← ↑ → ↓ · [ ] · PageUp/PageDown'],
+  ['page_key_pan', '← ↑ → ↓', '← ↑ → ↓'],
+  ['page_key_tilt', '⇧← · ⇧→', 'Shift+← · Shift+→'],
+  ['page_key_zoom', '+ − · mouse wheel', '+ − · mouse wheel'],
+  ['page_key_guides', '1–9 · O turns', '1–9 · O turns'],
+  ['page_key_text', 'T', 'T'],
+  ['page_key_font', '⇧↑ · ⇧↓', 'Shift+↑ · Shift+↓'],
+  ['page_key_text_move', '← ↑ → ↓ · + −', '← ↑ → ↓ · + −'],
+  ['page_key_delete_overlay', '⌫', 'Delete'],
+  ['page_key_white_sheet', 'N', 'N'],
+];
+let hotkeysBuilt = false;
+// Fill the table once, the first time the panel is opened.
+function buildHotkeys() {
+  if (hotkeysBuilt) return;
+  hotkeysBuilt = true;
+  $('#hotkeys-body').innerHTML = HOTKEYS.map(([label, mac, win]) =>
+    `<tr><td>${t(label)}</td><td><kbd>${mac}</kbd></td><td><kbd>${win}</kbd></td></tr>`).join('');
+}
+$('#hotkeys-toggle').addEventListener('click', () => {
+  buildHotkeys();
+  const panel = $('#hotkeys-panel'), opening = panel.hidden;
+  panel.hidden = !opening;
+  $('#hotkeys-toggle').textContent = t(opening ? 'page_hide_hotkeys' : 'page_show_hotkeys');
+});
 // Human-readable size (B, KB, MB, GB).
 const storageSize = bytes => {
   if (bytes < 1024) return t('settings_bytes', bytes);

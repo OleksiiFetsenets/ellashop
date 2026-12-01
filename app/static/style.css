@@ -272,6 +272,7 @@ code { font-size: 11px; }
 .storage-lists section { min-width: 0; }
 .storage-scroll { max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
 .storage-scroll .storage-table th { position: sticky; top: 0; background: var(--panel); }
+.hotkeys-table kbd { font: inherit; font-size: 12px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); direction: ltr; unicode-bidi: isolate; }
 .storage-actions, .storage-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .storage-actions label, .storage-settings label { display: inline-flex; align-items: center; gap: 5px; }
 @media (max-width: 700px) { .storage-lists { grid-template-columns: 1fr; } .storage-actions label { flex-wrap: wrap; } }
