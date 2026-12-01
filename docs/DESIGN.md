@@ -64,7 +64,16 @@ setting applies on top, so choose one owner — app density or the printer's, no
 | `app-config.js` | server capability flags (faces available) and settings load | own UI |
 | `assets.js` | image/font/sticker loading, density filter, blank white photo | know a page |
 | `i18n.js`, `dom.js`, `icons.js`, `grid-nav.js` | translations, DOM helpers, Material Symbols, grid geometry | grow into pages |
-| `app/server.py` | HTTP routes, storage paths, cleanup, settings | own translations or vision |
+| `app/server.py` | thin entry: forwards `serverlib` and calls `main()` | hold logic |
+| `app/serverlib/config.py` | paths, data roots, locks, limits, format version, face model | contain functions or create folders |
+| `app/serverlib/storage.py` | safe names, order/workspace paths, atomic state writes, uploads, stored files, local fonts | clean storage or serve HTTP |
+| `app/serverlib/settings.py` | `settings.json` read/write, auto-clean defaults and validation | scan or delete storage |
+| `app/serverlib/cleanup.py` | file scans, storage totals, deletion log, age clean, full clean, auto-clean job | read requests or write settings |
+| `app/serverlib/updates.py` | update cache, refresh policy | install updates or serve HTTP |
+| `app/serverlib/system.py` | Finder/Explorer focus, open folder, deferred restart | know routes or storage |
+| `app/serverlib/http_api.py` | HTTP handler, request-size parsing, all GET/POST routes | implement storage/cleanup/settings rules |
+| `app/serverlib/app.py` | data-folder prep, auto-clean thread, server, port acquire, main loop | contain routes or storage rules |
+| `app/serverlib/__init__.py` | configures `server_i18n`/`media`, re-exports the public server surface | contain logic |
 | `app/server_i18n.py` | catalogue merge and `tr()` | read paths on its own |
 | `app/media.py` | YuNet faces, rembg helper process | read paths on its own |
 
