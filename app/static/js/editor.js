@@ -6,9 +6,15 @@ import { t } from './i18n.js';
 import { NO_BOLD, OVERLAY_FONTS, STICKERS, ensureFont, localFontsReady, stickerImage } from './assets.js';
 import { PhotoEditor } from './photo-editor.js';
 import { store } from './app-state.js';
-import { PhotoRender } from './photo-render.js';
+import { PhotoRender, RTL_TEXT } from './photo-render.js';
 import { icon } from './icons.js';
 let nextOverlayId = 1;
+// First strong (letter) character decides the paragraph direction, so a Hebrew or Arabic line is typed
+// and pasted right-to-left exactly as the canvas draws it (one RTL test, shared with PhotoRender).
+export function textDirection(text) {
+  const first = String(text || '').match(/\p{L}/u);
+  return first && RTL_TEXT.test(first[0]) ? 'rtl' : 'ltr';
+}
 // Create overlay controls and drag handles for the selected print frame.
 // Keep overlays anchored to the frame while the underlying photo crop moves.
 export function textAndStickers(root, state, refresh, preview) {
@@ -16,7 +22,7 @@ export function textAndStickers(root, state, refresh, preview) {
     <div class="row"><button data-action="text">${t('editor_add_text')}</button><button data-action="palette">${t('editor_add_sticker')}</button></div>
     <div class="sticker-palette" hidden></div><p class="small palette-credit" hidden>${t('editor_credit')}</p>
     <div class="overlay-controls" hidden>
-      <label class="overlay-text">${t('editor_text')}<textarea data-field="text" rows="3"></textarea></label>
+      <label class="overlay-text">${t('editor_text')}<textarea data-field="text" rows="3" dir="auto"></textarea></label>
       <label class="overlay-text">${t('editor_font')}<select data-field="font"></select></label>
       <label class="check overlay-text"><input type="checkbox" data-field="bold"> ${t('editor_bold')}</label>
       <label>${t('editor_size')}<span class="overlay-value"><input type="range" data-field="size" min="3" max="80" step="0.1"><input type="number" data-number="size" min="3" max="80" step="0.1"></span></label>
@@ -73,6 +79,8 @@ export function textAndStickers(root, state, refresh, preview) {
       const number = root.querySelector(`[data-number=${field}]`);
       if (number && document.activeElement !== number) number.value = value;
     }
+    const text = root.querySelector('[data-field=text]');
+    if (text && o.type === 'text') text.dir = textDirection(o.text);
     root.querySelector('[data-field=bold]').checked = !!o.bold;
     root.querySelector('[data-field=bold]').disabled = NO_BOLD.has(o.font);
     root.querySelector('[data-field=outlineColor]').disabled = o.outline !== 'custom';
@@ -122,7 +130,10 @@ export function textAndStickers(root, state, refresh, preview) {
     if (e.target.matches('[data-magnet]')) { magnet = e.target.checked; guides = null; store.set('ellashop-magnet', magnet ? 'on' : 'off'); preview.redraw(); return; }
     const field = e.target.dataset.field, o = selected(); if (!field || !o) return;
     // Typing \n or /n inserts a line break (for keyboards where Enter is awkward in the box).
-    if (field === 'text') e.target.value = e.target.value.replace(/\\n|\/n/g, '\n');
+    if (field === 'text') {
+      e.target.value = e.target.value.replace(/\\n|\/n/g, '\n');
+      e.target.dir = textDirection(e.target.value);
+    }
     o[field] = ['size', 'rot', 'strokeWidth', 'letterSpacing'].includes(field) ? +e.target.value : field === 'bold' ? e.target.checked : e.target.value;
     if (field === 'font') applyFont(o, o.font);
     else if (field === 'bold') ensureFont(o.font, o.bold);

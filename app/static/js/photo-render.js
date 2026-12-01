@@ -14,6 +14,10 @@ import { t } from './i18n.js';
 import { PhotoSheet } from './photo-sheet.js';
 import { outMM, placement, srcDims } from './placement.js';
 
+// Right-to-left scripts (Hebrew, Arabic blocks). One test shared by the canvas drawing and the text box,
+// so what is typed and what is printed agree.
+export const RTL_TEXT = /[֐-ࣿ؀-ۿݐ-ݿࢠ-ࣿיִ-﷿ﹰ-﻿]/;
+
 export const PhotoRender = (() => {
   // One list of what changes the photo's pixels, so a new editable field cannot be added to one cache
   // and forgotten in another. Callers add their own parts (size, page name) through `extra`; overlays
@@ -136,7 +140,7 @@ export const PhotoRender = (() => {
     const chars = graphemes(line), widths = chars.map(ch => ctx.measureText(ch).width);
     const total = widths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * spacing;
     // Hebrew and Arabic blocks: lay glyphs out right to left.
-    const rtl = /[֐-ࣿ]/u.test(line);
+    const rtl = RTL_TEXT.test(line);
     let x = rtl ? total / 2 : -total / 2;
     chars.forEach((ch, i) => {
       x += (rtl ? -1 : 1) * widths[i] / 2;
@@ -213,8 +217,7 @@ export const PhotoRender = (() => {
         ctx.lineJoin = 'round'; ctx.lineWidth = (o.strokeWidth ?? o.size * .12) * frame.mmToPx;
         ctx.strokeStyle = outlineColour(o);
         lines.forEach((line, i) => {
-          // Hebrew block only; Arabic text is handled in drawSpacedText.
-          ctx.direction = /[֐-׿]/.test(line) ? 'rtl' : 'ltr';
+          ctx.direction = RTL_TEXT.test(line) ? 'rtl' : 'ltr';
           const y = (i - (lines.length - 1) / 2) * lineH;
           drawSpacedText(ctx, line, y, textSpacing(o, o.size * frame.mmToPx), o.outline && o.outline !== 'none' && ctx.lineWidth > 0);
         });
