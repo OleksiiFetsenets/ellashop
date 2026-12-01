@@ -30,6 +30,7 @@
   "editor_move_up": "Переместить вверх",
   "editor_move_down": "Переместить вниз",
   "editor_remove_layer": "Удалить слой",
+  "editor_drag_layer": "Перетащите, чтобы изменить порядок",
   "editor_congratulations": "Поздравляем!",
   "editor_align_top_left": "сверху слева",
   "editor_align_top_centre": "сверху по центру",

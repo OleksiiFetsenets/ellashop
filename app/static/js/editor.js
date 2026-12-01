@@ -30,6 +30,18 @@ export function moveOverlay(list, id, to) {
   out.splice(toIndex, 0, moved);
   return out;
 }
+// Move overlay `id` to drawing-order index `toIndex` (0 = bottom, last = top) in a new array; the index
+// is clamped, an unknown id is a no-op, and the input is never mutated. Used by a Layers drag.
+export function moveOverlayTo(list, id, toIndex) {
+  const out = [...list];
+  const from = out.findIndex(o => o.id === id);
+  if (from < 0) return out;
+  const to = Math.max(0, Math.min(out.length - 1, Math.round(toIndex)));
+  if (to === from) return out;
+  const [moved] = out.splice(from, 1);
+  out.splice(to, 0, moved);
+  return out;
+}
 // Row label: first text line or sticker file name, ellipsised to 24 characters, never empty.
 export function overlayLabel(o) {
   const raw = o.type === 'sticker'
@@ -121,6 +133,8 @@ export function textAndStickers(root, state, refresh, preview) {
       const row = document.createElement('li');
       row.className = 'layer' + (x.id === selectedId ? ' sel' : '') + (x.hidden ? ' off' : '');
       row.dataset.layer = x.id;
+      row.draggable = true;
+      row.title = t('editor_drag_layer');
       const name = document.createElement('span'); name.className = 'layer-name'; name.textContent = overlayLabel(x);
       const eye = button('layer-eye', 'eye', t('editor_show_hide'));
       eye.setAttribute('aria-pressed', String(!x.hidden));
@@ -163,6 +177,41 @@ export function textAndStickers(root, state, refresh, preview) {
     it.overlays ||= []; it.overlays.push(o);
     select(o.id); changed();
   }
+  // Drag a Layers row to restack: the row above or below the pointer is the landing slot, and the
+  // row index is turned back into a drawing-order index (rows are topmost first, the array is not).
+  let dragId = null;
+  const clearDrop = () => layerList.querySelectorAll('.drop-above,.drop-below,.dragging')
+    .forEach(el => el.classList.remove('drop-above', 'drop-below', 'dragging'));
+  layerList.addEventListener('dragstart', e => {
+    const row = e.target.closest?.('li.layer'); if (!row) return;
+    dragId = row.dataset.layer;
+    row.classList.add('dragging');
+    e.dataTransfer?.setData('text/plain', dragId);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+  });
+  layerList.addEventListener('dragover', e => {
+    const row = e.target.closest?.('li.layer'); if (!row || !dragId) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
+    clearDrop();
+    layerList.querySelector(`li.layer[data-layer="${dragId}"]`)?.classList.add('dragging');
+    row.classList.add(above ? 'drop-above' : 'drop-below');
+  });
+  layerList.addEventListener('drop', e => {
+    const row = e.target.closest?.('li.layer'); if (!row || !dragId) return;
+    e.preventDefault();
+    const rows = [...layerList.querySelectorAll('li.layer')];
+    const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
+    const fromPos = rows.findIndex(x => x.dataset.layer === dragId);
+    let pos = rows.indexOf(row) + (above ? 0 : 1);
+    if (fromPos >= 0 && fromPos < pos) pos -= 1;   // the dragged row leaves its slot first
+    const id = dragId; dragId = null; clearDrop();
+    const overlays = state.item?.overlays || [];
+    state.item.overlays = moveOverlayTo(overlays, id, overlays.length - 1 - pos);
+    changed();
+  });
+  layerList.addEventListener('dragend', () => { dragId = null; clearDrop(); });
   root.addEventListener('click', e => {
     // Layers rows: the eye, arrows and bin act on their overlay; a click anywhere else on the row selects it.
     const layer = e.target.closest('li.layer');

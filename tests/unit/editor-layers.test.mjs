@@ -3,7 +3,7 @@ import './setup.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { overlaysTopFirst, moveOverlay, overlayLabel, toggleOverlayHidden } = await import('../../app/static/js/editor.js');
+const { overlaysTopFirst, moveOverlay, moveOverlayTo, overlayLabel, toggleOverlayHidden } = await import('../../app/static/js/editor.js');
 
 const overlay = (id, extra = {}) => ({ id, type: 'text', text: id, x: .5, y: .5, size: 10, ...extra });
 const ids = list => list.map(o => o.id);
@@ -16,6 +16,25 @@ test('overlaysTopFirst: drawing order reversed, input untouched', () => {
   assert.notEqual(top, list);
   assert.equal(top[0], list[2]);                 // same objects, reversed view
   assert.deepEqual(overlaysTopFirst([]), []);
+});
+
+test('moveOverlayTo: drag lands on an exact drawing-order index', () => {
+  const list = [overlay('a'), overlay('b'), overlay('c'), overlay('d')];
+  assert.deepEqual(ids(moveOverlayTo(list, 'a', 3)), ['b', 'c', 'd', 'a']);   // bottom row dragged to the top
+  assert.deepEqual(ids(moveOverlayTo(list, 'd', 0)), ['d', 'a', 'b', 'c']);   // top row dragged to the bottom
+  assert.deepEqual(ids(moveOverlayTo(list, 'a', 2)), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(ids(moveOverlayTo(list, 'c', 0)), ['c', 'a', 'b', 'd']);
+});
+
+test('moveOverlayTo: clamps out-of-range, ignores an unknown id, never mutates', () => {
+  const list = [overlay('a'), overlay('b'), overlay('c')];
+  assert.deepEqual(ids(moveOverlayTo(list, 'a', 9)), ['b', 'c', 'a']);
+  assert.deepEqual(ids(moveOverlayTo(list, 'c', -4)), ['c', 'a', 'b']);
+  assert.deepEqual(ids(moveOverlayTo(list, 'zz', 1)), ['a', 'b', 'c']);
+  assert.deepEqual(ids(moveOverlayTo(list, 'b', 1)), ['a', 'b', 'c']);
+  assert.deepEqual(ids(moveOverlayTo([], 'a', 0)), []);
+  assert.deepEqual(ids(list), ['a', 'b', 'c'], 'the input array keeps its order');
+  assert.notEqual(moveOverlayTo(list, 'b', 1), list);
 });
 
 test('moveOverlay: up and down move one step', () => {
