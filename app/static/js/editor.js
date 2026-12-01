@@ -180,8 +180,13 @@ export function textAndStickers(root, state, refresh, preview) {
   // Drag a Layers row to restack: the row above or below the pointer is the landing slot, and the
   // row index is turned back into a drawing-order index (rows are topmost first, the array is not).
   let dragId = null;
-  const clearDrop = () => layerList.querySelectorAll('.drop-above,.drop-below,.dragging')
-    .forEach(el => el.classList.remove('drop-above', 'drop-below', 'dragging'));
+  const clearDrop = () => layerList.querySelectorAll('.drop-above,.drop-below')
+    .forEach(el => el.classList.remove('drop-above', 'drop-below'));
+  const endDrag = () => {
+    dragId = null;
+    layerList.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+    clearDrop();
+  };
   layerList.addEventListener('dragstart', e => {
     const row = e.target.closest?.('li.layer'); if (!row) return;
     dragId = row.dataset.layer;
@@ -195,7 +200,6 @@ export function textAndStickers(root, state, refresh, preview) {
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
     const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
     clearDrop();
-    layerList.querySelector(`li.layer[data-layer="${dragId}"]`)?.classList.add('dragging');
     row.classList.add(above ? 'drop-above' : 'drop-below');
   });
   layerList.addEventListener('drop', e => {
@@ -206,12 +210,12 @@ export function textAndStickers(root, state, refresh, preview) {
     const fromPos = rows.findIndex(x => x.dataset.layer === dragId);
     let pos = rows.indexOf(row) + (above ? 0 : 1);
     if (fromPos >= 0 && fromPos < pos) pos -= 1;   // the dragged row leaves its slot first
-    const id = dragId; dragId = null; clearDrop();
+    const id = dragId; endDrag();
     const overlays = state.item?.overlays || [];
     state.item.overlays = moveOverlayTo(overlays, id, overlays.length - 1 - pos);
     changed();
   });
-  layerList.addEventListener('dragend', () => { dragId = null; clearDrop(); });
+  layerList.addEventListener('dragend', endDrag);
   root.addEventListener('click', e => {
     // Layers rows: the eye, arrows and bin act on their overlay; a click anywhere else on the row selects it.
     const layer = e.target.closest('li.layer');
