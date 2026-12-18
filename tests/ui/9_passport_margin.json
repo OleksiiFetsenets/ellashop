@@ -157,6 +157,42 @@
   "expr": "(()=>{if(ellashop.pp.active.right!==7||ellashop.pp.active.down!==5||document.querySelector('#pp-right').value!=='7') throw Error('Reload offsets'); return true})()"
  },
  {
+  "op": "click",
+  "sel": "[data-tab=passport]"
+ },
+ {
+  "op": "click",
+  "sel": "#pp-save-single"
+ },
+ {
+  "op": "sleep",
+  "ms": 800
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const s=document.querySelector('#pp-status').textContent; if(!s.includes('_passport_35x45.jpg')||!s.includes('Passport 3.5x4.5')) throw Error('Single passport save: '+s); return true})()"
+ },
+ {
+  "op": "click",
+  "sel": "#pp-right"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const i=ellashop.pp.active.item; window.__pp={cx:i.cx,zoom:i.zoom}; return document.activeElement.id})()"
+ },
+ {
+  "op": "press",
+  "key": "Alt+ArrowLeft"
+ },
+ {
+  "op": "press",
+  "key": "Alt+="
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const i=ellashop.pp.active.item; if(i.cx<=window.__pp.cx) throw Error('Alt+ArrowLeft pans from number field: '+i.cx); if(!(Math.abs(i.zoom/window.__pp.zoom-1.02)<1e-9)) throw Error('Alt+= zooms 2% from number field: '+i.zoom); return true})()"
+ },
+ {
   "op": "assertNoErrors"
  }
 ]

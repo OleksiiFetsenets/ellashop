@@ -80,5 +80,18 @@ print('== collage export', 'passed' if ok else f'FAILED: {files[0].name if files
 sys.exit(0 if ok else 1)
 PYEOF
 then status=1; fi
+# 9_passport_margin saves one single passport photo: exact 35×45 mm at 300 DPI = 413×531 px.
+if ! "$PY" - "$DATA/print_ready/Passport 3.5x4.5" <<'PYEOF'
+import sys
+from pathlib import Path
+from PIL import Image
+files = sorted(Path(sys.argv[1]).glob('test1_passport_35x45*.jpg'))
+single = [f for f in files if '_x' not in f.name]
+im = Image.open(single[0]) if single else None
+ok = bool(im) and im.size == (413, 531) and tuple(round(v) for v in im.info.get('dpi', (0, 0))) == (300, 300)
+print('== passport single export', 'passed' if ok else f'FAILED: {[f.name for f in files]} {im.size if im else ""}')
+sys.exit(0 if ok else 1)
+PYEOF
+then status=1; fi
 echo "screenshots: $DATA/shots"
 exit $status

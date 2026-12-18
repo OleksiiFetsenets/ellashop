@@ -2,6 +2,8 @@
 // scale and centre. Pure functions over an item; no DOM, no page state. The editor, the render engine
 // and the pages all need these, and keeping them here lets the render engine stop importing the editor.
 
+import { CANVAS_BLEED } from './config.js';
+
 // Source size after the 90° rotation steps.
 export function srcDims(item) {
   const { naturalWidth: w, naturalHeight: h } = item.img;
@@ -19,9 +21,29 @@ export function outMM(item) {
   return { w, h };
 }
 
+// Canvas photo area in mm: the chosen front size plus CANVAS_BLEED total (split evenly on the four sides).
+export function canvasFrontMM(item) {
+  const front = outMM(item);
+  return { w: front.w + CANVAS_BLEED, h: front.h + CANVAS_BLEED };
+}
+
+// Whole canvas print in mm: the bleed front plus the wrap on every side (item.wrap is cm per side).
+export function canvasMM(item) {
+  const front = canvasFrontMM(item);
+  return { w: front.w + item.wrap * 20, h: front.h + item.wrap * 20 };
+}
+
+// Where the front (the photo area including bleed) sits inside a W×H drawing.
+export function canvasFront(item, W, H) {
+  const outer = canvasMM(item), front = canvasFrontMM(item);
+  const w = W * front.w / outer.w, h = H * front.h / outer.h;
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+
 // Frame for drawOverlays: the photo's rectangle plus mmToPx (canvas px per mm of output width).
-export function overlayFrame(item, front) {
-  return { ...front, mmToPx: front.w / outMM(item).w };
+// `mm` overrides the physical photo width (Canvas passes its bleed front so text keeps its real size).
+export function overlayFrame(item, front, mm = outMM(item)) {
+  return { ...front, mmToPx: front.w / mm.w };
 }
 
 // Scale (output px per source px) and clamp the crop centre.

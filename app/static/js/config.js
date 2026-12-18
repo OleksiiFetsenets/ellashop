@@ -27,6 +27,8 @@ export const CANVAS_FORMATS = ['20x30', '30x40', '30x30', '40x50', '40x60', '50x
 // Paper sizes the Collage sheet can use: all print sizes plus the canvas sizes not already listed.
 export const COLLAGE_PAPERS = [...FORMATS, ...CANVAS_FORMATS.filter(f => !FORMATS.some(print => print.id === f.id))];
 export const CANVAS_DPI = 150;
+// Canvas photo area gets 3 mm total extra (1.5 mm per side) so the printer's 3 mm trim never cuts the composition.
+export const CANVAS_BLEED = 3;
 // Label in cm, e.g. "10×15".
 export const fmtLabel = f => `${f.w / 10}×${f.h / 10}`;
 

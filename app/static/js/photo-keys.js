@@ -36,7 +36,22 @@ export const keys = (() => {
   const ZOOM_CODES = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 };
   const zoomStep = e => ZOOM_CODES[e.code] || { '+': 1, '=': 1, '-': -1, '_': -1 }[e.key] || 0;
   // Range and checkbox inputs keep the photo keys; other inputs and text areas keep their own.
-  const typing = e => !!e.target.closest?.('textarea, [contenteditable], input:not([type=range]):not([type=checkbox])');
+  // Alt+photo keys still work from a number box (e.g. Passport's Right/Down), where Alt has no typing action.
+  const typing = e => {
+    const el = e.target.closest?.('textarea, [contenteditable], input:not([type=range]):not([type=checkbox])');
+    return !!el && !(e.altKey && el.matches?.('input[type=number]'));
+  };
+  // A control focused by keyboard (Tab) keeps Enter for itself; one left focused by a mouse click does not.
+  const keyboardControl = e => {
+    const el = e.target.closest?.('button, a, [role=button]');
+    return !!el && el.matches?.(':focus-visible');
+  };
+  // Mouse clicks leave a button focused; drop that focus so the next Enter/photo keys act on the photo.
+  // Keyboard (Tab) focus is kept, so Enter still activates a control reached by keyboard.
+  document.addEventListener('click', e => {
+    if (!e.detail) return;
+    e.target.closest?.('button, a, [role=button]')?.blur();
+  }, true);
   const current = () => [...pages.values()].find(p => p.active());
 
   // Overlay keys run first (capture) and stop the photo keys below.
@@ -79,8 +94,8 @@ export const keys = (() => {
   document.addEventListener('keydown', e => {
     const page = current(); if (!page) return;
     const grid = page.grid, inDialog = !!e.target.closest?.('dialog');
-    // Enter flips the edit lock on the selected photo; buttons and dialog fields keep their own Enter.
-    if (e.key === 'Enter' && grid && !inDialog && !e.target.closest?.('button, a, [role=button]')
+    // Enter flips the edit lock on the selected photo; keyboard-focused buttons and dialog fields keep their own Enter.
+    if (e.key === 'Enter' && grid && !inDialog && !keyboardControl(e)
       && !e.metaKey && !e.ctrlKey && !e.altKey && !anyField(e)) {
       if (page.item()) { grid.toggleEditing(); e.preventDefault(); }
       return;

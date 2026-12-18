@@ -84,6 +84,34 @@
   "expr": "(()=>{const p=ellashop.prints; if(p.item.zoom!==window.__z) throw Error('locked + does not zoom: '+p.item.zoom+' != '+window.__z); return 'locked zoom ignored ok'})()"
  },
  {
+  "op": "click",
+  "sel": "#prints-view-bar [data-view=single]"
+ },
+ {
+  "op": "press",
+  "key": "Enter"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const i=ellashop.prints.item; window.__single={cx:i.cx}; if(!document.querySelector('#prints-canvas.editing')) throw Error('Enter enters edit mode in single view after clicking Single'); return 'single Enter ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "ArrowLeft"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{const i=ellashop.prints.item; if(!(i.cx>window.__single.cx)) throw Error('arrows pan in single edit mode: '+i.cx); return 'single arrow pan ok'})()"
+ },
+ {
+  "op": "press",
+  "key": "Enter"
+ },
+ {
+  "op": "eval",
+  "expr": "(()=>{if(document.querySelector('#prints-canvas.editing')) throw Error('Enter again leaves single edit mode'); return 'single Enter lock ok'})()"
+ },
+ {
   "op": "assertNoErrors"
  }
 ]

@@ -4,6 +4,7 @@
   "passport_crown": "crown",
   "passport_top_of_head": "top of head",
   "passport_chin": "chin",
+  "passport_save_single": "Save single photo",
   "passport_save_sheet": "Save sheet",
   "passport_save_sheet_count": "Save sheet (%1$d photos)",
   "passport_queued": "queued",

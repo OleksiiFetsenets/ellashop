@@ -25,6 +25,16 @@ test('outMM: auto follows the photo, landscape swaps, portrait does not, squares
   assert.deepEqual(E.outMM(item(3000, 2000, { fmt: { w: 100, h: 100 }, orient: 'landscape' })), { w: 100, h: 100 });
 });
 
+test('canvas bleed: front adds 3 mm total, wrap adds 5 cm per side, front stays centred', () => {
+  const it = item(3000, 2000, { fmt: { w: 600, h: 400 }, orient: 'portrait', wrap: 5 });
+  assert.deepEqual(E.canvasFrontMM(it), { w: 603, h: 403 });
+  assert.deepEqual(E.canvasMM(it), { w: 703, h: 503 });
+  const front = E.canvasFront(it, 7030, 5030);
+  assert.deepEqual([front.x, front.y, front.w, front.h], [500, 500, 6030, 4030]);
+  // Overlays keep their real mm size when the frame is the bleed front.
+  assert.equal(E.overlayFrame(it, front, E.canvasFrontMM(it)).mmToPx, 10);
+});
+
 test('placement fill: scale covers the frame, centre is clamped to the visible window', () => {
   // 3000×2000 into 100×150: s = max(100/3000, 150/2000) = .075; visible width = 100/.075/3000 = 4/9, height = 1
   const it = item(3000, 2000, { cx: .1, cy: .9 });

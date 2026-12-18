@@ -22,7 +22,7 @@ import { t } from './i18n.js';
 import { PhotoRender } from './photo-render.js';
 import { drawComposition, drawMeasurements } from './ui.js';
 import { textAndStickers } from './editor.js';
-import { outMM, overlayFrame, placement, rotatedFace, srcDims } from './placement.js';
+import { canvasFront, canvasFrontMM, canvasMM, outMM, overlayFrame, placement, rotatedFace, srcDims } from './placement.js';
 
 export const PhotoEditor = (() => {
   // ------------------------------------------------------------ item
@@ -344,7 +344,7 @@ export const PhotoEditor = (() => {
   // ------------------------------------------------------------ history (undo / redo)
 
   return {
-    srcDims, outMM, overlayFrame, placement, rotatedFace, newItem,
+    srcDims, outMM, overlayFrame, placement, rotatedFace, newItem, canvasFront, canvasFrontMM, canvasMM,
     manual, clampTilt, setTilt, rotate,
     clampZoom, canZoom, setZoom, wheelZoom, keyZoom, setMode, reset,
     pan, smartPlace, detectFaces, drawFaces, passportRule,

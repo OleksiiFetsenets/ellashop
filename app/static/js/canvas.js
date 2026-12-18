@@ -37,18 +37,9 @@ export const canvasPrints = {
 // Queue caption: format, wrap and density.
 function canvasLabel(it) { return t('canvas_label', fmtLabel(it.fmt), it.wrap) + densityLabel(it); }
 
-// Whole canvas in mm: the front plus the wrap on every side (item.wrap is cm per side, so *10 mm *2 sides).
-function canvasMM(item) {
-  const front = PhotoEditor.outMM(item);
-  return { w: front.w + item.wrap * 20, h: front.h + item.wrap * 20 };
-}
-
-// Where the front (the visible face of the canvas) sits inside a W×H drawing.
-function canvasFront(item, W, H) {
-  const outer = canvasMM(item), front = PhotoEditor.outMM(item);
-  const w = W * front.w / outer.w, h = H * front.h / outer.h;
-  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
-}
+// Whole canvas in mm: bleed front plus wrap on every side (canvasFront/canvasMM live in placement.js).
+const canvasMM = PhotoEditor.canvasMM;
+const canvasFront = PhotoEditor.canvasFront;
 
 // Cache key for the wrap background: the photo fields plus the canvas size and front crop.
 function canvasKey(item, W, H) {
@@ -79,7 +70,8 @@ function renderCanvas(ctx, item, W, H, preview = false) {
   ctx.save(); ctx.translate(front.x, front.y);
   PhotoRender.renderItem(ctx, item, front.w, front.h, false);
   ctx.restore();
-  PhotoRender.drawOverlays(ctx, item, PhotoEditor.overlayFrame(item, front));
+  // Overlays are sized in real mm, so pass the bleed front's physical width rather than the nominal format.
+  PhotoRender.drawOverlays(ctx, item, PhotoEditor.overlayFrame(item, front, PhotoEditor.canvasFrontMM(item)));
   // Crop marks: thin lines in the wrap area continuing the front's edges.
   if (item.marks) {
     ctx.strokeStyle = '#888'; ctx.lineWidth = Math.max(1, W / 2000);
@@ -126,7 +118,7 @@ function syncCanvasControls() {
   syncCanvasCustom(it?.fmt);
   PhotoUI.syncAdjust('canvas', it);
   if (it) { $('#canvas-wrap').value = it.wrap; $('#canvas-marks').checked = it.marks; }
-  const mm = it && PhotoEditor.outMM(it);
+  const mm = it && PhotoEditor.canvasFrontMM(it);
   $('#canvas-size').textContent = it
     ? t('canvas_print_size', canvasMM(it).w / 10, canvasMM(it).h / 10, mm.w / 10, mm.h / 10, it.wrap) : '';
   $('#canvas-hint').textContent = it ? t('canvas_hint_selected', it.name) : t('canvas_hint_empty');

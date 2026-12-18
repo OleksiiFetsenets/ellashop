@@ -24,7 +24,7 @@ photos never leave the computer. Everything below serves that: offline, inspecta
   The array **order is the z-order** (later entries draw on top), and `hidden: true` keeps an overlay
   listed and saved while neither drawing nor hit-testing it. The Layers list (editor.js) is that order
   reversed, so its top row is the last drawn.
-- **Workspace** — a tab that is not an order: **Canvas** (one large print plus wrap), **Passport**
+- **Workspace** — a tab that is not an order: **Canvas** (one large print plus wrap; the photo area is exported with 3 mm total bleed so the printer's trim does not cut the composition), **Passport**
   (jobs cut out on white, laid out on a sheet), **Collage** (sheets of cells, a photo pool). Each keeps
   `photos/workspace/<tab>/state.json` (`version: 1`) and `files/`.
 - **Sheet / leaf (Collage)** — a sheet is a binary tree of splits; leaves are cells that hold one item
@@ -47,7 +47,7 @@ setting applies on top, so choose one owner — app density or the printer's, no
 |---|---|---|
 | `config.js` | print/canvas/passport sizes, format ids, labels | touch the DOM |
 | `photo-editor.js` | item edit operations, `Stage` (interactive preview), smart placement, face request | know a page |
-| `placement.js` | source size, output mm, crop scale and centre (pure) | import the editor or the DOM |
+| `placement.js` | source size, output mm (including Canvas bleed/front geometry), crop scale and centre (pure) | import the editor or the DOM |
 | `photo-render.js` | drawing an item, export, the render cache key, blurred backdrops | own page state |
 | `photo-sheet.js` | collage tree maths, passport sheet layout (pure) | touch the DOM |
 | `editor.js` | text/sticker editor, its controls, and the Layers list (order, visibility, selection) | own a page |
@@ -91,7 +91,10 @@ Photo keys are implemented only in `photo-keys.js`; pages contribute behaviour t
 
 **Modifier rule.** Alt is the only precision key: fine pan, fine zoom, slow wheel, and magnet off while
 dragging. Shift never changes a step size — it only selects a second verb on the same key (Shift+←/→
-tilt, Shift+↑/↓ font). So `+` and Shift+`=` (the same physical key) both zoom 10%.
+tilt, Shift+↑/↓ font). So `+` and Shift+`=` (the same physical key) both zoom 10%. Alt+arrows and
+Alt+`+`/`-` still act on the photo while a number field is focused (Passport Right/Down, tilt, custom size).
+Mouse-clicked buttons drop focus, so Enter after clicking a view button reaches the photo; a control
+reached by Tab keeps Enter for itself.
 
 | Keys | Where | Action |
 |---|---|---|

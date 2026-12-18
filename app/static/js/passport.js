@@ -289,12 +289,29 @@ $('#pp-align').addEventListener('click', () => {
 });
 $('#pp-guides').addEventListener('change', e => { pp.guides = e.target.checked; pp.preview.draw(); });
 
+function passportFolder(size) {
+  const short = Math.min(size.w, size.h) / 10, long = Math.max(size.w, size.h) / 10;
+  return `Passport ${short}x${long}`;
+}
+
 async function savePassport(job) {
   const sheet = passportSheet(job);
   const name = `${baseName(job.name)}_passport_${job.size.id}_x${sheet.root.children.length}.jpg`;
-  const short = Math.min(job.size.w, job.size.h) / 10, long = Math.max(job.size.w, job.size.h) / 10;
-  return PhotoRender.exportSheet(sheet, { name, folder: `Passport ${short}x${long}` });
+  return PhotoRender.exportSheet(sheet, { name, folder: passportFolder(job.size) });
 }
+
+// One digital passport photo (no grid, no cut lines) at the document's exact size, same folder as sheets.
+async function savePassportSingle(job) {
+  const item = { ...job.item, fmt: job.size, orient: 'portrait' };
+  const name = `${baseName(job.name)}_passport_${job.size.id}.jpg`;
+  return PhotoRender.exportItem(item, { name, folder: passportFolder(job.size) });
+}
+$('#pp-save-single').addEventListener('click', async () => {
+  const job = pp.active, st = $('#pp-status');
+  if (!job) return;
+  try { setStatus(st, t('passport_saving')); setStatus(st, t('passport_saved_file', await savePassportSingle(job))); }
+  catch (e) { setStatus(st, e.message, true); }
+});
 $('#pp-save').addEventListener('click', async () => {
   const job = pp.active, st = $('#pp-status');
   if (!job) return;
